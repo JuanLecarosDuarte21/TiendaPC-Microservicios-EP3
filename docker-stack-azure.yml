@@ -77,6 +77,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_pedidos_db
       DB_USERNAME: tiendapc
       SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+
+      # Configuracion Azure Queue Storage
+      AZURE_QUEUE_ENABLED: "true"
+      AZURE_QUEUE_ENDPOINT: "https://stpcshl27mrqr3bcw.queue.core.windows.net/"
+      AZURE_QUEUE_NAME: "pedidos-creados"
+      AZURE_CLIENT_ID: "4fc177ec-c071-4ef8-9338-9cded2b285d7"
+
     secrets:
       - source: mysql_app_password
         target: spring.datasource.password
