@@ -1,0 +1,107 @@
+
+name: IaC - TiendaPC EP3
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - '.github/workflows/infra.yml'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: tiendapc-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  infrastructure:
+    name: Aprovisionar infraestructura en Azure
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      RESOURCE_GROUP: rg-tiendapc-ep3
+      DEPLOYMENT_NAME: tiendapc-infra
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Autenticarse en Azure mediante OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Instalar Azure Bicep
+        run: |
+          az bicep install
+          az bicep version
+
+      - name: Compilar plantilla Bicep
+        run: |
+          az bicep build \
+            --file infra/main.bicep \
+            --outfile "$RUNNER_TEMP/tiendapc-infra.json"
+
+      - name: Aprovisionar infraestructura
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$DEPLOYMENT_NAME" \
+            --template-file "$RUNNER_TEMP/tiendapc-infra.json" \
+            --mode Incremental \
+            --query "{Estado:properties.provisioningState,Recursos:properties.outputs}" \
+            -o json
+
+      - name: Verificar infraestructura creada
+        run: |
+          ESTADO=$(az deployment group show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$DEPLOYMENT_NAME" \
+            --query properties.provisioningState \
+            -o tsv)
+
+          if [ "$ESTADO" != "Succeeded" ]; then
+            echo "ERROR: Aprovisionamiento incorrecto"
+            exit 1
+          fi
+
+          STORAGE_NAME=$(az deployment group show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$DEPLOYMENT_NAME" \
+            --query properties.outputs.storageName.value \
+            -o tsv)
+
+          QUEUE_ID=$(az deployment group show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$DEPLOYMENT_NAME" \
+            --query properties.outputs.queueResourceId.value \
+            -o tsv)
+
+          echo "Verificando Storage Account"
+
+          az storage account show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$STORAGE_NAME" \
+            --query "{Nombre:name,Estado:provisioningState,Region:location}" \
+            -o table
+
+          echo "Verificando Queue Storage"
+
+          az resource show \
+            --ids "$QUEUE_ID" \
+            --api-version 2023-05-01 \
+            --query "{Nombre:name,Tipo:type}" \
+            -o table
+
+          echo "INFRA_OK"
