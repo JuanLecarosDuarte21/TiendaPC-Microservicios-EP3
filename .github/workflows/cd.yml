@@ -72,3 +72,119 @@ jobs:
         run: |
           echo "Imagen publicada:"
           echo "$ACR_SERVER/ms-${{ matrix.ms }}:$IMAGE_TAG"
+
+  deploy:
+    name: Desplegar TiendaPC en Azure Swarm
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    concurrency:
+      group: tiendapc-azure-deploy
+      cancel-in-progress: false
+
+    env:
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      - name: Descargar codigo validado
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Autenticarse en Azure mediante OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Desplegar y verificar microservicios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+
+          if [ "$CURRENT_SHA" != "$IMAGE_TAG" ]; then
+            echo "Existe un commit mas reciente. Se omite este despliegue."
+            exit 0
+          fi
+
+          sed "s/:1\.0$/:$IMAGE_TAG/" docker-stack-azure.yml > stack-deploy.yml
+
+          STACK_B64=$(base64 -w 0 stack-deploy.yml)
+
+          printf '#!/bin/bash\nset -euo pipefail\nIMAGE_TAG=%s\nSTACK_B64=%s\n' "$IMAGE_TAG" "$STACK_B64" > deploy.sh
+
+          cat <<'EOF' >> deploy.sh
+          export DOCKER_CONFIG=/root/.docker
+
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          printf '%s' "$STACK_B64" | base64 -d > "$WORK_DIR/stack.yml"
+
+          echo "Validando Docker Stack"
+          docker stack config -c "$WORK_DIR/stack.yml" > /dev/null
+
+          echo "Actualizando microservicios"
+
+          timeout 600 docker stack deploy \
+            --detach=false \
+            --with-registry-auth \
+            -c "$WORK_DIR/stack.yml" tiendapc > "$WORK_DIR/deploy.log" 2>&1 || {
+              tail -c 2500 "$WORK_DIR/deploy.log"
+              exit 1
+            }
+
+          echo "Verificando versiones desplegadas"
+
+          for ms in usuarios productos inventario carrito pedidos pagos envios notificaciones; do
+            imagen=$(docker service inspect \
+              --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' \
+              "tiendapc_ms-$ms")
+
+            esperado="acrtiendapcep3.azurecr.io/ms-$ms:$IMAGE_TAG"
+
+            if [ "${imagen%%@*}" != "$esperado" ]; then
+              echo "ERROR: Version incorrecta en ms-$ms"
+              exit 1
+            fi
+
+            echo "ms-$ms: version correcta"
+          done
+
+          docker stack services tiendapc
+
+          echo "Verificando endpoints"
+
+          docker run --rm --network tiendapc-cloud --entrypoint sh curlimages/curl:latest -c '
+          for item in usuarios:8081:usuarios productos:8082:productos inventario:8083:inventarios carrito:8084:carritos pedidos:8085:pedidos pagos:8086:pagos envios:8087:envios notificaciones:8088:notificaciones; do
+            ms=${item%%:*}
+            resto=${item#*:}
+            puerto=${resto%%:*}
+            ruta=${resto#*:}
+
+            for intento in $(seq 1 12); do
+              codigo=$(curl -s -H "Host: localhost" --max-time 10 -o /dev/null -w "%{http_code}" "http://tiendapc_ms-$ms:$puerto/api/$ruta" || true)
+              [ "$codigo" = "200" ] && break
+              sleep 5
+            done
+
+            echo "ms-$ms HTTP $codigo"
+            [ "$codigo" = "200" ] || exit 1
+          done'
+
+          echo "DEPLOY_OK:$IMAGE_TAG"
+          EOF
+
+          RESULTADO=$(az vm run-command invoke \
+            -g rg-tiendapc-ep3 \
+            -n vm-tiendapc-manager \
+            --command-id RunShellScript \
+            --scripts "$(cat deploy.sh)" \
+            --query "value[].message" -o tsv)
+
+          echo "$RESULTADO"
+          echo "$RESULTADO" | grep -Fx "DEPLOY_OK:$IMAGE_TAG"
