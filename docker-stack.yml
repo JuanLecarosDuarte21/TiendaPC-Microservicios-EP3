@@ -1,0 +1,165 @@
+
+version: "3.8"
+
+services:
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Configura MYSQL_ROOT_PASSWORD}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == docker-desktop
+      restart_policy:
+        condition: any
+        delay: 10s
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  ms-usuarios:
+    image: ms-usuarios:1.0
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_usuarios_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-productos:
+    image: ms-productos:1.0
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_productos_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-inventario:
+    image: ms-inventario:1.0
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_inventario_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-carrito:
+    image: ms-carrito:1.0
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_carrito_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-pedidos:
+    image: ms-pedidos:1.0
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_pedidos_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-pagos:
+    image: ms-pagos:1.0
+    ports:
+      - "8086:8086"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_pagos_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-envios:
+    image: ms-envios:1.0
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_envios_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-notificaciones:
+    image: ms-notificaciones:1.0
+    ports:
+      - "8088:8088"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_notificaciones_db
+      DB_USERNAME: tiendapc
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD}"
+    networks:
+      - tiendapc-overlay
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+networks:
+  tiendapc-overlay:
+    driver: overlay
+    attachable: true
+
+volumes:
+  mysql-data:
+    external: true
+    name: mysql-carrito-ep3-data

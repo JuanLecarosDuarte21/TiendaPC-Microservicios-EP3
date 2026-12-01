@@ -1,0 +1,148 @@
+
+version: "3.8"
+
+services:
+
+  ms-usuarios:
+    image: acrtiendapcep3.azurecr.io/ms-usuarios:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_usuarios_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-productos:
+    image: acrtiendapcep3.azurecr.io/ms-productos:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_productos_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-inventario:
+    image: acrtiendapcep3.azurecr.io/ms-inventario:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_inventario_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-carrito:
+    image: acrtiendapcep3.azurecr.io/ms-carrito:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_carrito_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-pedidos:
+    image: acrtiendapcep3.azurecr.io/ms-pedidos:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_pedidos_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-pagos:
+    image: acrtiendapcep3.azurecr.io/ms-pagos:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_pagos_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-envios:
+    image: acrtiendapcep3.azurecr.io/ms-envios:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_envios_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  ms-notificaciones:
+    image: acrtiendapcep3.azurecr.io/ms-notificaciones:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tienda_notificaciones_db
+      DB_USERNAME: tiendapc
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mysql_app_password
+        target: spring.datasource.password
+    networks:
+      - tiendapc-cloud
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+networks:
+  tiendapc-cloud:
+    external: true
+
+secrets:
+  mysql_app_password:
+    external: true
