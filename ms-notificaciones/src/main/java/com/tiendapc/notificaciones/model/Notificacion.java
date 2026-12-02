@@ -1,4 +1,3 @@
-
 package com.tiendapc.notificaciones.model;
 
 import jakarta.persistence.*;
@@ -13,6 +12,10 @@ public class Notificacion {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Identificador del pedido asociado a la notificacion
+    @Column(name = "pedido_id", unique = true)
+    private Long pedidoId;
 
     @NotBlank(message = "El destinatario es obligatorio")
     @Column(nullable = false)
@@ -37,6 +40,7 @@ public class Notificacion {
 
     @PrePersist
     public void antesDeGuardar() {
+
         if (fechaCreacion == null) {
             fechaCreacion = LocalDateTime.now();
         }
@@ -52,6 +56,14 @@ public class Notificacion {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getPedidoId() {
+        return pedidoId;
+    }
+
+    public void setPedidoId(Long pedidoId) {
+        this.pedidoId = pedidoId;
     }
 
     public String getDestinatario() {

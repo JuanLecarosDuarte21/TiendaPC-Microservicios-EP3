@@ -1,4 +1,3 @@
-
 package com.tiendapc.notificaciones.controller;
 
 import com.tiendapc.notificaciones.model.Notificacion;
@@ -23,31 +22,58 @@ public class NotificacionController {
         this.notificacionService = notificacionService;
     }
 
-    // Crear una notificación
+    // Crear una notificacion
     @PostMapping
-    public ResponseEntity<Notificacion> crearNotificacion(
+    public ResponseEntity<?> crearNotificacion(
             @Valid @RequestBody Notificacion notificacion) {
 
-        Notificacion nuevaNotificacion =
-                notificacionService.crearNotificacion(notificacion);
+        try {
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(nuevaNotificacion);
+            Notificacion nuevaNotificacion =
+                    notificacionService.crearNotificacion(
+                            notificacion);
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(nuevaNotificacion);
+
+        } catch (IllegalArgumentException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
+        }
     }
 
     // Listar todas las notificaciones
     @GetMapping
     public List<Notificacion> listarNotificaciones() {
+
         return notificacionService.listarNotificaciones();
     }
 
-    // Buscar una notificación por ID
+    // Buscar una notificacion por ID
     @GetMapping("/{id}")
     public ResponseEntity<Notificacion> buscarPorId(
             @PathVariable Long id) {
 
         return notificacionService.buscarPorId(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() ->
+                        ResponseEntity.notFound().build());
+    }
+
+    // Buscar una notificacion por ID del pedido
+    @GetMapping("/pedido/{pedidoId}")
+    public ResponseEntity<Notificacion> buscarPorPedidoId(
+            @PathVariable Long pedidoId) {
+
+        if (pedidoId <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return notificacionService
+                .buscarPorPedidoId(pedidoId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() ->
                         ResponseEntity.notFound().build());
@@ -89,13 +115,14 @@ public class NotificacionController {
                         destinatario, estado);
     }
 
-    // Actualizar el estado de una notificación
+    // Actualizar el estado de una notificacion
     @PutMapping("/{id}/estado")
     public ResponseEntity<?> actualizarEstado(
             @PathVariable Long id,
             @RequestBody ActualizarEstadoRequest request) {
 
         try {
+
             return notificacionService
                     .actualizarEstado(id, request.estado())
                     .<ResponseEntity<?>>map(ResponseEntity::ok)
@@ -103,18 +130,20 @@ public class NotificacionController {
                             ResponseEntity.notFound().build());
 
         } catch (IllegalArgumentException e) {
+
             return ResponseEntity
                     .badRequest()
                     .body(e.getMessage());
         }
     }
 
-    // Eliminar una notificación
+    // Eliminar una notificacion
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarNotificacion(
             @PathVariable Long id) {
 
         if (notificacionService.eliminarNotificacion(id)) {
+
             return ResponseEntity.noContent().build();
         }
 
