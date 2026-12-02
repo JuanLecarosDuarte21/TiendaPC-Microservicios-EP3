@@ -3,27 +3,50 @@
 
 Proyecto académico de la asignatura JVY0101 – Java: Diseño y Construcción de Soluciones Nativas en Nube.
 
-TiendaPC representa una tienda de componentes de computadores mediante ocho microservicios independientes. En la Evaluación Parcial 3 se incorporaron contenedores Docker, orquestación con Docker Swarm, automatización CI/CD, infraestructura como código y procesamiento asíncrono de pedidos mediante Azure Queue Storage y Azure Functions.
+## 1. Presentación del proyecto
 
-## 1. Tecnologías utilizadas
+TiendaPC representa una tienda de componentes de computadores mediante una arquitectura distribuida de ocho microservicios independientes, desarrollados con Java y Spring Boot.
+
+Durante la Evaluación Parcial 3 se incorporaron tecnologías de contenedores, orquestación, automatización de despliegues, infraestructura cloud y procesamiento asíncrono de eventos.
+
+### 1.1. Objetivos
+
+- Implementar una arquitectura de microservicios.
+- Dockerizar las aplicaciones.
+- Facilitar la ejecución mediante Docker Compose.
+- Administrar servicios distribuidos mediante Docker Swarm.
+- Desplegar la infraestructura en Microsoft Azure.
+- Automatizar la integración y el despliegue continuo.
+- Implementar infraestructura como código.
+- Centralizar las solicitudes mediante un API Gateway.
+- Incorporar procesamiento asíncrono mediante Azure Queue Storage.
+- Implementar una solución serverless mediante Azure Functions.
+- Aplicar mecanismos de seguridad e idempotencia.
+- Demostrar escalabilidad horizontal.
+
+### 1.2. Tecnologías utilizadas
 
 | Componente | Tecnología |
 |---|---|
-| Backend | Java 21, Spring Boot 4.0.8 |
-| Persistencia | MySQL 8.4, Spring Data JPA |
+| Lenguaje de programación | Java 21 |
+| Framework | Spring Boot 4.0.8 |
+| Persistencia | Spring Data JPA |
+| Base de datos | MySQL 8.4 |
 | Compilación | Maven |
 | Pruebas | JUnit, Mockito y H2 |
-| Contenedores | Docker y Docker Compose |
+| Contenedores | Docker |
+| Ejecución local | Docker Compose |
 | Orquestación | Docker Swarm |
 | Plataforma cloud | Microsoft Azure |
 | Registro de imágenes | Azure Container Registry |
-| Integración continua | GitHub Actions |
-| Despliegue continuo | GitHub Actions |
+| CI/CD | GitHub Actions |
 | Infraestructura como código | Azure Bicep |
 | API Gateway | NGINX |
 | Mensajería asíncrona | Azure Queue Storage |
-| Serverless | Azure Functions con Java 21 |
-| Seguridad | Microsoft Entra ID, OIDC, RBAC, Docker Secrets, VNet y NSG |
+| Serverless | Azure Functions |
+| Identidad | Microsoft Entra ID |
+| Autenticación federada | OpenID Connect |
+| Seguridad | RBAC, Docker Secrets, VNet y NSG |
 | Monitorización | Application Insights |
 
 ## 2. Estructura del repositorio
@@ -36,11 +59,13 @@ TiendaPC-Microservicios-EP3/
 │       ├── cd.yml
 │       └── infra.yml
 ├── api-gateway/
-│   └── nginx.conf
+│   ├── nginx.conf
+│   └── README.md
 ├── function-pedidos/
 │   ├── src/
 │   ├── host.json
-│   └── pom.xml
+│   ├── pom.xml
+│   └── README.md
 ├── infra/
 │   └── main.bicep
 ├── ms-usuarios/
@@ -58,35 +83,48 @@ TiendaPC-Microservicios-EP3/
 └── README.md
 ```
 
-Cada microservicio cuenta con su propio código fuente, configuración, Dockerfile y documentación individual.
+Cada microservicio cuenta con código fuente, configuración, archivo pom.xml, Dockerfile y documentación independiente.
 
 ## 3. Microservicios del sistema
 
 | Microservicio | Puerto | Base de datos | Endpoint principal |
 |---|---:|---|---|
-| [Usuarios](ms-usuarios/) | 8081 | tienda_usuarios_db | /api/usuarios |
-| [Productos](ms-productos/) | 8082 | tienda_productos_db | /api/productos |
-| [Inventario](ms-inventario/) | 8083 | tienda_inventario_db | /api/inventarios |
-| [Carrito](ms-carrito/) | 8084 | tienda_carrito_db | /api/carritos |
-| [Pedidos](ms-pedidos/) | 8085 | tienda_pedidos_db | /api/pedidos |
-| [Pagos](ms-pagos/) | 8086 | tienda_pagos_db | /api/pagos |
-| [Envíos](ms-envios/) | 8087 | tienda_envios_db | /api/envios |
-| [Notificaciones](ms-notificaciones/) | 8088 | tienda_notificaciones_db | /api/notificaciones |
+| Usuarios | 8081 | tienda_usuarios_db | /api/usuarios |
+| Productos | 8082 | tienda_productos_db | /api/productos |
+| Inventario | 8083 | tienda_inventario_db | /api/inventarios |
+| Carrito | 8084 | tienda_carrito_db | /api/carritos |
+| Pedidos | 8085 | tienda_pedidos_db | /api/pedidos |
+| Pagos | 8086 | tienda_pagos_db | /api/pagos |
+| Envíos | 8087 | tienda_envios_db | /api/envios |
+| Notificaciones | 8088 | tienda_notificaciones_db | /api/notificaciones |
 
-### Responsabilidades
+### 3.1. Responsabilidades
 
 - **ms-usuarios:** administración de usuarios y sus datos personales.
 - **ms-productos:** administración del catálogo de componentes de computadores.
-- **ms-inventario:** gestión de existencias de productos.
-- **ms-carrito:** administración de productos agregados al carrito de compras.
-- **ms-pedidos:** creación y administración de pedidos, incluyendo la publicación de eventos.
-- **ms-pagos:** registro y administración de pagos.
+- **ms-inventario:** gestión de existencias.
+- **ms-carrito:** administración de productos agregados al carrito.
+- **ms-pedidos:** creación y administración de pedidos, incluyendo publicación de eventos.
+- **ms-pagos:** administración de registros de pagos.
 - **ms-envios:** administración de información y estados de envío.
 - **ms-notificaciones:** registro de notificaciones y prevención de duplicados asociados a pedidos.
 
-Los microservicios utilizan bases de datos lógicas independientes dentro de una instancia MySQL compartida.
+Cada microservicio dispone de una base de datos lógica independiente dentro de una instancia MySQL compartida.
 
-En Azure, los puertos individuales de los microservicios no se encuentran publicados directamente. Las solicitudes autorizadas se realizan mediante el API Gateway.
+En Azure, los puertos de los microservicios no se publican directamente hacia Internet.
+
+### 3.2. Documentación individual
+
+- [Microservicio de usuarios](ms-usuarios/README.md)
+- [Microservicio de productos](ms-productos/README.md)
+- [Microservicio de inventario](ms-inventario/README.md)
+- [Microservicio de carrito](ms-carrito/README.md)
+- [Microservicio de pedidos](ms-pedidos/README.md)
+- [Microservicio de pagos](ms-pagos/README.md)
+- [Microservicio de envíos](ms-envios/README.md)
+- [Microservicio de notificaciones](ms-notificaciones/README.md)
+- [API Gateway](api-gateway/README.md)
+- [Azure Functions](function-pedidos/README.md)
 
 ## 4. Arquitectura del sistema
 
@@ -94,7 +132,8 @@ En Azure, los puertos individuales de los microservicios no se encuentran public
 flowchart TD
     GH[GitHub Actions CI/CD] --> ACR[Azure Container Registry]
     ACR --> SW
-    CLI[Cliente autorizado / VM Manager] --> GW
+
+    C[Cliente autorizado] --> GW
 
     subgraph SW[Docker Swarm en Azure]
         GW[API Gateway NGINX]
@@ -102,16 +141,16 @@ flowchart TD
         GW --> U[ms-usuarios]
         GW --> PR[ms-productos]
         GW --> I[ms-inventario]
-        GW --> C[ms-carrito]
+        GW --> CA[ms-carrito]
         GW --> P[ms-pedidos]
         GW --> PA[ms-pagos]
         GW --> E[ms-envios]
         GW --> N[ms-notificaciones]
 
-        U --> DB[(MySQL 8.4)]
+        U --> DB[(MySQL)]
         PR --> DB
         I --> DB
-        C --> DB
+        CA --> DB
         P --> DB
         PA --> DB
         E --> DB
@@ -119,40 +158,68 @@ flowchart TD
     end
 
     P -->|PEDIDO_CREADO| Q[Azure Queue Storage]
-    Q -->|QueueTrigger| F[Azure Functions]
+    Q -->|Queue Trigger| F[Azure Functions]
     F -->|Red privada| GW
     F --> AI[Application Insights]
 ```
 
+La arquitectura permite separar las responsabilidades del sistema y administrar los componentes de manera independiente.
+
 ### 4.1. Flujo de procesamiento de pedidos
 
-1. Un cliente autorizado realiza una solicitud al endpoint `/api/pedidos`.
-2. El microservicio de pedidos registra la información en MySQL.
-3. Cuando la integración cloud está habilitada, se genera el evento `PEDIDO_CREADO`.
-4. El evento se publica en la cola `pedidos-creados` de Azure Queue Storage.
-5. Azure Functions consume automáticamente el mensaje mediante un Queue Trigger.
-6. La función valida los datos del pedido.
-7. Azure Functions consulta el correo electrónico del usuario mediante el API Gateway.
-8. La función solicita la creación de una notificación a `ms-notificaciones`.
-9. El microservicio registra la notificación en MySQL.
-10. Application Insights registra el resultado de la ejecución.
+1. Un cliente autorizado realiza una solicitud al API Gateway.
+2. NGINX redirige la solicitud hacia ms-pedidos.
+3. El microservicio registra el pedido en MySQL.
+4. Se genera el evento PEDIDO_CREADO.
+5. El evento se publica en Azure Queue Storage.
+6. Azure Functions consume el mensaje mediante Queue Trigger.
+7. La función valida los datos recibidos.
+8. Azure Functions consulta los datos del usuario mediante el API Gateway.
+9. La función solicita la creación de una notificación.
+10. ms-notificaciones almacena el registro correspondiente en MySQL.
+11. Application Insights registra el resultado del procesamiento.
 
-El sistema incorpora idempotencia mediante el identificador del pedido para evitar la creación de notificaciones duplicadas.
+```mermaid
+sequenceDiagram
+    participant C as Cliente
+    participant G as API Gateway
+    participant P as ms-pedidos
+    participant Q as Azure Queue
+    participant F as Azure Functions
+    participant U as ms-usuarios
+    participant N as ms-notificaciones
 
-Las notificaciones se almacenan en la base de datos. El envío real de correos electrónicos no forma parte del alcance actual del proyecto.
+    C->>G: POST /api/pedidos
+    G->>P: Crear pedido
+    P->>P: Guardar pedido en MySQL
+    P->>Q: Publicar PEDIDO_CREADO
+    P-->>G: HTTP 201
+    G-->>C: Pedido creado
 
-Tampoco se implementa una ejecución automática de pagos, envíos o descuentos de inventario como consecuencia de la creación de un pedido.
+    Q->>F: Entregar evento
+    F->>G: Consultar usuario
+    G->>U: GET usuario
+    U-->>G: Datos del usuario
+    G-->>F: HTTP 200
+
+    F->>G: POST notificacion
+    G->>N: Registrar notificacion
+    N-->>G: HTTP 201
+    G-->>F: Registro exitoso
+```
+
+Las notificaciones se almacenan en la base de datos. El envío real de correos electrónicos no forma parte del alcance actual.
+
+La creación de un pedido tampoco ejecuta automáticamente pagos, envíos o descuentos de inventario.
 
 ## 5. Ejecución local con Docker
 
 ### 5.1. Requisitos
 
-Para ejecutar el proyecto en un entorno local se requiere:
-
 - Java 21.
 - Maven.
-- Docker Desktop con motor Linux.
 - Git.
+- Docker Desktop con motor Linux.
 - PowerShell.
 - Puertos 8081 al 8088 disponibles.
 
@@ -164,15 +231,29 @@ git clone https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3.git
 cd TiendaPC-Microservicios-EP3
 ```
 
-Los comandos de esta documentación se ejecutan desde la raíz del repositorio, salvo que se indique lo contrario.
+Los comandos de esta documentación se ejecutan desde la raíz del proyecto, salvo que se indique lo contrario.
 
-### 5.3. Construcción de imágenes Docker
+### 5.3. Dockerización
 
-Cada microservicio dispone de su propio Dockerfile.
+Cada microservicio utiliza una construcción Docker de múltiples etapas.
 
-Los Dockerfile utilizan una construcción de múltiples etapas, separando el entorno de compilación Maven del entorno de ejecución Java.
+La primera etapa utiliza Maven y Java 21 para compilar la aplicación.
 
-Esto permite reducir los componentes innecesarios dentro de las imágenes finales.
+La segunda etapa utiliza Eclipse Temurin Java 21 JRE para ejecutar el archivo JAR generado.
+
+Esta separación permite reducir los componentes innecesarios de la imagen final.
+
+Entre las optimizaciones incorporadas se encuentran:
+
+- Construcción multi-stage.
+- Separación de compilación y ejecución.
+- Utilización de imágenes JRE para ejecución.
+- Aprovechamiento de caché durante la construcción.
+- Ejecución mediante usuario no privilegiado.
+- Configuración mediante variables de entorno.
+- Separación de las credenciales del código fuente.
+
+Construir las ocho imágenes:
 
 ```powershell
 $servicios = @(
@@ -195,19 +276,15 @@ foreach ($ms in $servicios) {
 }
 ```
 
-Verificar las imágenes generadas:
+Verificar las imágenes:
 
 ```powershell
 docker images
 ```
 
-El Dockerfile de notificaciones utiliza un usuario no privilegiado llamado `spring` para ejecutar la aplicación.
-
-Las pruebas automatizadas se ejecutan en el pipeline CI antes de la construcción de las imágenes destinadas al despliegue.
-
 ### 5.4. Configuración de variables de entorno
 
-Configurar las siguientes variables en la sesión de PowerShell:
+Configurar las contraseñas en PowerShell:
 
 ```powershell
 $env:MYSQL_ROOT_PASSWORD = Read-Host "Contraseña root de MySQL" -MaskInput
@@ -215,19 +292,19 @@ $env:MYSQL_ROOT_PASSWORD = Read-Host "Contraseña root de MySQL" -MaskInput
 $env:DB_PASSWORD = Read-Host "Contraseña del usuario tiendapc" -MaskInput
 ```
 
-La opción `-MaskInput` requiere PowerShell 7. En versiones anteriores debe utilizarse un mecanismo seguro equivalente.
+La opción MaskInput requiere PowerShell 7.
 
 Las contraseñas deben coincidir con las credenciales existentes si se reutiliza un volumen MySQL.
 
-No se deben publicar contraseñas reales en el repositorio.
+No se deben almacenar contraseñas reales en GitHub.
 
-### 5.5. Crear el volumen persistente de MySQL
+### 5.5. Volumen persistente de MySQL
+
+Crear el volumen externo:
 
 ```powershell
 docker volume create mysql-carrito-ep3-data
 ```
-
-El volumen permite conservar la información de MySQL después de detener o eliminar los contenedores.
 
 Iniciar MySQL:
 
@@ -241,15 +318,15 @@ Verificar su estado:
 docker compose ps
 ```
 
-Cuando MySQL esté disponible, ingresar a su consola:
+Ingresar a MySQL:
 
 ```powershell
 docker compose exec mysql mysql -u root -p
 ```
 
-### 5.6. Creación de las bases de datos
+### 5.6. Creación de bases de datos
 
-Para una instalación nueva, ejecutar las siguientes instrucciones SQL:
+En una instalación nueva, ejecutar:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS tienda_usuarios_db;
@@ -269,11 +346,11 @@ CREATE USER IF NOT EXISTS 'tiendapc'@'%'
 IDENTIFIED BY 'CONTRASENA_APP';
 ```
 
-Reemplazar `CONTRASENA_APP` por la contraseña configurada de manera privada en la variable `DB_PASSWORD`.
+Reemplazar CONTRASENA_APP por la contraseña configurada de manera privada.
 
-Si el usuario ya existe, comprobar que su contraseña coincide con la configuración, ya que `CREATE USER IF NOT EXISTS` no modifica una contraseña anterior.
+Si el usuario ya existe, verificar que su contraseña coincida con la configuración actual.
 
-Asignar permisos sobre las bases correspondientes:
+Asignar permisos:
 
 ```sql
 GRANT ALL PRIVILEGES ON tienda_usuarios_db.* TO 'tiendapc'@'%';
@@ -296,21 +373,21 @@ Salir de MySQL:
 EXIT;
 ```
 
-### 5.7. Ejecución mediante Docker Compose
+### 5.7. Docker Compose
 
-El archivo `docker-compose.yml` permite levantar los ocho microservicios y MySQL mediante una configuración centralizada.
+El archivo docker-compose.yml permite ejecutar los ocho microservicios y MySQL mediante una configuración centralizada.
 
 ```powershell
 docker compose up -d
 ```
 
-Verificar los contenedores:
+Consultar los contenedores:
 
 ```powershell
 docker compose ps
 ```
 
-Consultar los registros de un microservicio:
+Consultar los registros:
 
 ```powershell
 docker compose logs --tail 50 ms-productos
@@ -318,14 +395,14 @@ docker compose logs --tail 50 ms-productos
 
 La configuración utiliza:
 
-- Red Docker de tipo bridge.
+- Red bridge.
 - Volumen persistente para MySQL.
-- Variables de entorno para las credenciales.
-- Comprobaciones de salud de MySQL.
-- Puertos de los microservicios publicados en localhost.
-- Dependencia del inicio saludable de MySQL.
+- Variables de entorno.
+- Healthcheck de MySQL.
+- Puertos publicados en localhost.
+- Dependencias de inicio de los servicios.
 
-La publicación de eventos en Azure Queue Storage permanece deshabilitada por defecto en el entorno local.
+La publicación de eventos hacia Azure Queue Storage permanece deshabilitada por defecto en el entorno local.
 
 ### 5.8. Verificación de endpoints locales
 
@@ -340,7 +417,7 @@ La publicación de eventos en Azure Queue Storage permanece deshabilitada por de
 | Envíos | http://localhost:8087/api/envios |
 | Notificaciones | http://localhost:8088/api/notificaciones |
 
-También se pueden comprobar mediante PowerShell:
+Verificar todos los endpoints:
 
 ```powershell
 $rutas = @(
@@ -355,7 +432,6 @@ $rutas = @(
 )
 
 for ($i = 0; $i -lt $rutas.Count; $i++) {
-
     $url = "http://127.0.0.1:$((8081 + $i))/api/$($rutas[$i])"
 
     Write-Host $url
@@ -364,35 +440,31 @@ for ($i = 0; $i -lt $rutas.Count; $i++) {
 }
 ```
 
-El resultado esperado es HTTP 200 en cada endpoint cuando los servicios se encuentren disponibles.
+El resultado esperado es HTTP 200 para los ocho endpoints cuando los servicios se encuentran disponibles.
 
-### 5.9. Detener el entorno local
+### 5.9. Detener Docker Compose
 
 ```powershell
 docker compose down
 ```
 
-El volumen externo de MySQL se conserva.
+El volumen externo de MySQL conserva los datos registrados.
 
-No se debe eliminar el volumen si se desea mantener la información registrada.
-
-Docker Compose y el Stack local no deben ejecutarse simultáneamente utilizando los mismos puertos y el mismo volumen MySQL.
+Docker Compose y Docker Swarm local no deben ejecutarse simultáneamente utilizando los mismos puertos y volumen MySQL.
 
 ## 6. Docker Swarm local
 
-Docker Swarm permite administrar servicios distribuidos y ajustar el número de réplicas de los microservicios.
+Docker Swarm permite administrar servicios, distribuir contenedores y ajustar el número de réplicas de los microservicios.
 
-El archivo `docker-stack.yml` contiene la definición de los servicios para el entorno local.
+### 6.1. Inicialización
 
-### 6.1. Inicialización de Docker Swarm
-
-Verificar el estado actual:
+Verificar el estado de Swarm:
 
 ```powershell
 docker info --format '{{.Swarm.LocalNodeState}}'
 ```
 
-Si el estado es `inactive`, inicializar Swarm:
+Si se encuentra inactivo:
 
 ```powershell
 docker swarm init
@@ -404,29 +476,33 @@ Consultar los nodos:
 docker node ls
 ```
 
-### 6.2. Desplegar el Stack
+### 6.2. Despliegue del Stack
 
-Con las imágenes construidas, las variables de entorno configuradas y el volumen disponible:
+Con las imágenes construidas, las variables configuradas y el volumen disponible:
 
 ```powershell
 docker stack deploy -c docker-stack.yml tiendapc
 ```
 
-Verificar los servicios:
+Consultar los servicios:
 
 ```powershell
 docker stack services tiendapc
 ```
 
-El Stack utiliza una red overlay denominada `tiendapc-overlay`.
+Consultar las tareas:
 
-MySQL se encuentra restringido al nodo con hostname `docker-desktop` en la configuración local. Si se utiliza otro entorno, debe ajustarse esa restricción.
+```powershell
+docker service ls
+```
 
-En un clúster multinodo, las imágenes deben estar disponibles para todos los nodos que ejecuten las tareas.
+El Stack local utiliza una red overlay denominada tiendapc-overlay.
 
-### 6.3. Escalabilidad de microservicios
+MySQL se encuentra asociado al nodo docker-desktop. Si se utiliza otro entorno, debe adaptarse la restricción correspondiente.
 
-Aumentar las réplicas de `ms-productos`:
+### 6.3. Escalabilidad local
+
+Aumentar las réplicas:
 
 ```powershell
 docker service scale tiendapc_ms-productos=3
@@ -444,29 +520,27 @@ Comprobar el endpoint:
 curl.exe -i http://localhost:8082/api/productos
 ```
 
-Después de verificar que las tres réplicas están disponibles, restaurar la configuración inicial:
+Restaurar la configuración inicial:
 
 ```powershell
 docker service scale tiendapc_ms-productos=1
 ```
 
-Esta configuración permite realizar escalado horizontal manual de los microservicios.
-
-No se encuentra implementado un autoscaler que modifique automáticamente las réplicas según el consumo de recursos.
+El procedimiento corresponde a escalabilidad horizontal manual.
 
 ### 6.4. Detener el Stack local
-
-Cuando ya no sea necesario utilizar el entorno Swarm local:
 
 ```powershell
 docker stack rm tiendapc
 ```
 
-Este comando debe ejecutarse únicamente sobre el entorno local cuando corresponda, no sobre el clúster Azure operativo.
+Este comando debe ejecutarse únicamente sobre el entorno local cuando corresponda.
+
+No debe ejecutarse sobre el clúster Azure operativo.
 
 ## 7. Infraestructura en Microsoft Azure
 
-El entorno cloud utiliza los siguientes recursos:
+### 7.1. Recursos utilizados
 
 | Recurso | Nombre |
 |---|---|
@@ -476,42 +550,41 @@ El entorno cloud utiliza los siguientes recursos:
 | Máquina virtual Worker | vm-tiendapc-worker |
 | Azure Container Registry | acrtiendapcep3 |
 | Red virtual | vnet-tiendapc-ep3 |
-| Subred de Azure Functions | subnet-functions |
-| Azure Storage Account | stpcshl27mrqr3bcw |
+| Subred de Functions | subnet-functions |
+| Storage Account de eventos | stpcshl27mrqr3bcw |
 | Azure Queue | pedidos-creados |
 | Azure Function App | func-tiendapc-pedidos-ep3 |
 | Application Insights | func-tiendapc-pedidos-ep3 |
 
-### 7.1. Infraestructura como código
+### 7.2. Infraestructura como código
 
-La plantilla de infraestructura se encuentra en:
+La plantilla se encuentra en:
 
 [infra/main.bicep](infra/main.bicep)
 
-La plantilla Bicep permite automatizar la creación de:
+La automatización permite crear:
 
-- Cuenta de Azure Storage.
+- Azure Storage Account.
 - Servicio Queue Storage.
-- Cola `pedidos-creados`.
-- Configuraciones de seguridad de almacenamiento.
+- Cola pedidos-creados.
+- Configuraciones de seguridad.
 - Metadatos asociados al proyecto.
 
-Entre las configuraciones de seguridad se incluye:
+Medidas de seguridad:
 
 - HTTPS obligatorio.
 - TLS 1.2 como versión mínima.
-- Deshabilitación del acceso público a blobs.
-- Deshabilitación de la autenticación mediante claves compartidas.
+- Acceso público a blobs deshabilitado.
+- Autenticación mediante claves compartidas deshabilitada.
+- Autorización mediante Microsoft Entra ID y RBAC.
 
-El acceso de red al servicio de almacenamiento se encuentra habilitado, pero las operaciones sobre los mensajes requieren autenticación y permisos RBAC.
-
-La automatización se ejecuta mediante:
+El pipeline de infraestructura se encuentra en:
 
 [.github/workflows/infra.yml](.github/workflows/infra.yml)
 
-El pipeline compila la plantilla Bicep, despliega los recursos y verifica el resultado del aprovisionamiento.
+El pipeline permite compilar la plantilla, desplegar los recursos y verificar el aprovisionamiento.
 
-Ejemplo de validación previa:
+Validación previa:
 
 ```powershell
 az deployment group what-if `
@@ -519,7 +592,7 @@ az deployment group what-if `
     --template-file infra/main.bicep
 ```
 
-Ejemplo de aprovisionamiento:
+Despliegue:
 
 ```powershell
 az deployment group create `
@@ -529,63 +602,67 @@ az deployment group create `
     --mode Incremental
 ```
 
-Estos comandos requieren un grupo de recursos existente y los permisos correspondientes.
+La plantilla Bicep actual automatiza Storage Account y Queue Storage.
 
-La plantilla actual automatiza Storage Account y Queue Storage. Las máquinas virtuales, ACR, red virtual, identidades, Function App, Gateway y MySQL requieren configuraciones adicionales que fueron realizadas durante el desarrollo de la evaluación.
+Las máquinas virtuales, ACR, redes, identidades, MySQL, Gateway y Function App requieren configuraciones adicionales.
 
-### 7.2. Configuración del clúster Docker Swarm
+Por lo tanto, la automatización de infraestructura no abarca todavía la totalidad de los recursos cloud.
 
-El clúster está compuesto por dos máquinas virtuales Linux.
+### 7.3. Docker Swarm en Azure
 
-| Nodo | Rol | IP privada |
-|---|---|---|
-| vm-tiendapc-manager | Manager | 10.0.1.4 |
-| vm-tiendapc-worker | Worker | 10.0.1.5 |
+El clúster dispone de dos máquinas virtuales Linux.
 
-El Manager se encarga de administrar y coordinar los servicios del clúster.
+| Nodo | Rol | IP privada | CPU | RAM |
+|---|---|---|---|---|
+| vm-tiendapc-manager | Manager | 10.0.1.4 | 2 vCPU | 7,7 GiB |
+| vm-tiendapc-worker | Worker | 10.0.1.5 | 2 vCPU | 7,7 GiB |
+
+El Manager administra los servicios y coordina la ejecución del clúster.
 
 El Worker permite distribuir la ejecución de los contenedores.
 
-Para crear un nuevo clúster, ejecutar en la consola Linux del Manager:
+Para crear un clúster nuevo:
 
 ```bash
 sudo docker swarm init --advertise-addr 10.0.1.4
 ```
 
-Obtener el comando de incorporación del Worker:
+Obtener el comando de incorporación:
 
 ```bash
 sudo docker swarm join-token worker
 ```
 
-Desde la máquina Worker, ejecutar el comando generado:
+Desde el Worker:
 
 ```bash
 sudo docker swarm join --token TOKEN_WORKER 10.0.1.4:2377
 ```
 
-El token debe mantenerse privado y no debe incluirse en GitHub.
+El token debe permanecer privado.
 
-Verificar los nodos desde el Manager:
+Verificar los nodos:
 
 ```bash
 sudo docker node ls
 ```
 
-Resultado esperado:
+Resultado comprobado:
 
-- Manager en estado Ready, Active y Leader.
-- Worker en estado Ready y Active.
+| Nodo | Estado | Disponibilidad | Rol |
+|---|---|---|---|
+| Manager | Ready | Active | Leader |
+| Worker | Ready | Active | Worker |
 
-Las comunicaciones internas de Docker Swarm requieren los puertos TCP 2377, TCP/UDP 7946 y UDP 4789, restringidos a los nodos autorizados.
+Las comunicaciones internas de Swarm requieren TCP 2377, TCP/UDP 7946 y UDP 4789, restringidos a los nodos autorizados.
 
 Estos puertos no deben exponerse directamente a Internet.
 
-El clúster existente ya está configurado, por lo que no es necesario volver a inicializarlo.
+El clúster existente ya se encuentra inicializado.
 
-### 7.3. Red overlay en Azure
+### 7.4. Red overlay
 
-Los servicios se comunican mediante una red overlay externa denominada:
+Nombre de la red:
 
 ```text
 tiendapc-cloud
@@ -600,33 +677,32 @@ sudo docker network create \
     tiendapc-cloud
 ```
 
-Esta red permite la comunicación interna entre contenedores ejecutados en diferentes nodos del clúster.
+La red permite la comunicación entre los contenedores distribuidos en ambos nodos.
 
-### 7.4. MySQL en Azure
+### 7.5. MySQL en Azure
 
-MySQL 8.4 se ejecuta como un servicio independiente de Docker Swarm.
+MySQL 8.4 se ejecuta como servicio independiente.
 
-El servicio utiliza:
+Características:
 
-- Nombre interno `mysql`.
-- Red overlay `tiendapc-cloud`.
+- Nombre interno mysql.
+- Red tiendapc-cloud.
 - Volumen persistente.
-- Bases de datos independientes para cada microservicio.
-- Usuario de aplicación `tiendapc`.
+- Bases de datos lógicas independientes.
+- Usuario de aplicación tiendapc.
+- Puerto 3306 sin publicación directa hacia Internet.
 
-El servicio MySQL debe permanecer asociado al nodo que conserva su volumen de datos.
+MySQL permanece asociado al nodo que conserva su volumen de datos.
 
-El puerto 3306 no se encuentra publicado directamente hacia Internet.
+### 7.6. Docker Secrets
 
-### 7.5. Docker Secrets
-
-Para proteger las credenciales de la base de datos se utiliza un Docker Secret denominado:
+La contraseña de MySQL se administra mediante:
 
 ```text
 mysql_app_password
 ```
 
-En un entorno nuevo, el secreto puede crearse desde un archivo temporal protegido:
+Para crear el secreto en un entorno nuevo:
 
 ```bash
 sudo docker secret create \
@@ -636,58 +712,56 @@ sudo docker secret create \
 
 El archivo que contiene la contraseña debe mantenerse fuera del repositorio.
 
-Los microservicios reciben el secreto mediante:
+Spring Boot utiliza:
 
 ```yaml
 SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
 ```
 
-El secreto se monta como:
+El secreto se monta con el nombre:
 
 ```text
 spring.datasource.password
 ```
 
-De esta manera, la contraseña de MySQL no necesita estar escrita directamente en el archivo Docker Stack.
+Esto permite evitar contraseñas escritas directamente en los archivos Docker Stack.
 
-### 7.6. Azure Container Registry
+### 7.7. Azure Container Registry
 
-Las imágenes Docker se almacenan en:
+Registro utilizado:
 
 ```text
 acrtiendapcep3.azurecr.io
 ```
 
-Cada imagen publicada por el pipeline CD utiliza como etiqueta el SHA del commit de GitHub.
+Cada imagen publicada por el pipeline CD utiliza como etiqueta el SHA del commit.
 
-Ejemplo:
+Ejemplo de versión desplegada y comprobada:
 
 ```text
-acrtiendapcep3.azurecr.io/ms-notificaciones:268ad36e2b7a1a11ba49dad96851c06ac5e9ee95
+acrtiendapcep3.azurecr.io/ms-productos:472ba02a3c77e8bb059ff710f94077de08876586
 ```
 
-Esto facilita la identificación de la versión del código desplegada.
+Esto permite identificar la versión desplegada de cada microservicio.
 
-El acceso al registro requiere autenticación y permisos correspondientes.
+### 7.8. Despliegue cloud
 
-### 7.7. Despliegue en Azure Swarm
-
-La configuración del despliegue cloud se encuentra en:
+El archivo correspondiente es:
 
 [docker-stack-azure.yml](docker-stack-azure.yml)
 
-Este archivo utiliza:
+Características:
 
-- Imágenes alojadas en Azure Container Registry.
+- Imágenes alojadas en ACR.
 - Docker Secrets.
 - Red overlay externa.
 - Variables de entorno.
 - Políticas de reinicio.
 - Una réplica inicial por microservicio.
 
-El despliegue se realiza mediante el pipeline CD.
+El despliegue se realiza automáticamente mediante el pipeline CD.
 
-Para un despliegue manual en un entorno previamente configurado, con acceso al registro e imágenes etiquetadas correctamente:
+Para un despliegue manual deben utilizarse las etiquetas correctas de las imágenes y una autenticación vigente en ACR.
 
 ```bash
 sudo docker stack deploy \
@@ -696,13 +770,7 @@ sudo docker stack deploy \
     tiendapc
 ```
 
-Verificar los servicios:
-
-```bash
-sudo docker service ls
-```
-
-También se puede consultar el entorno desde PowerShell mediante Azure CLI:
+Verificar los servicios desde PowerShell:
 
 ```powershell
 az vm run-command invoke `
@@ -714,31 +782,38 @@ az vm run-command invoke `
     -o tsv
 ```
 
-El entorno operativo cuenta con diez servicios:
+El entorno Azure dispone de diez servicios:
 
-- Ocho microservicios.
-- MySQL.
-- API Gateway NGINX.
+| Servicio | Réplicas finales |
+|---|---|
+| mysql | 1/1 |
+| tiendapc_api-gateway | 1/1 |
+| tiendapc_ms-usuarios | 1/1 |
+| tiendapc_ms-productos | 1/1 |
+| tiendapc_ms-inventario | 1/1 |
+| tiendapc_ms-carrito | 1/1 |
+| tiendapc_ms-pedidos | 1/1 |
+| tiendapc_ms-pagos | 1/1 |
+| tiendapc_ms-envios | 1/1 |
+| tiendapc_ms-notificaciones | 1/1 |
 
-MySQL y NGINX se administran de forma separada al Stack cloud de los ocho microservicios.
+MySQL y NGINX se administran independientemente del Stack cloud de los ocho microservicios.
 
 ## 8. API Gateway NGINX
 
-El API Gateway centraliza las solicitudes hacia los ocho microservicios.
+El API Gateway centraliza las solicitudes hacia los microservicios.
 
-El archivo de configuración se encuentra en:
+Archivo de configuración:
 
 [api-gateway/nginx.conf](api-gateway/nginx.conf)
 
-NGINX se ejecuta como servicio Docker Swarm mediante la imagen:
+Imagen utilizada:
 
 ```text
 nginx:stable-alpine
 ```
 
-El Gateway utiliza el puerto 80 dentro del contenedor y el puerto 8080 del Manager.
-
-### 8.1. Rutas configuradas
+### 8.1. Rutas
 
 | Ruta | Microservicio | Puerto interno |
 |---|---|---:|
@@ -750,29 +825,13 @@ El Gateway utiliza el puerto 80 dentro del contenedor y el puerto 8080 del Manag
 | /api/pagos | ms-pagos | 8086 |
 | /api/envios | ms-envios | 8087 |
 | /api/notificaciones | ms-notificaciones | 8088 |
+| /health | NGINX | 80 |
 
-El Gateway también dispone del endpoint:
+El Gateway utiliza el puerto 80 dentro del contenedor y el puerto 8080 del Manager.
 
-```text
-/health
-```
+### 8.2. Despliegue
 
-Respuesta esperada:
-
-```json
-{
-    "status": "UP",
-    "service": "api-gateway"
-}
-```
-
-Las rutas desconocidas devuelven HTTP 404.
-
-### 8.2. Creación del servicio NGINX
-
-Para recrear el Gateway en un nuevo entorno, primero se requiere que los microservicios estén desplegados y que el archivo `nginx.conf` esté disponible en el Manager.
-
-Crear la configuración Docker:
+Crear el Docker Config:
 
 ```bash
 sudo docker config create \
@@ -792,30 +851,30 @@ sudo docker service create \
     nginx:stable-alpine
 ```
 
-Estos comandos son instrucciones de recreación y no deben ejecutarse nuevamente si el servicio ya se encuentra disponible.
+Estos comandos corresponden a la recreación del servicio en un entorno nuevo.
 
-### 8.3. Seguridad del API Gateway
+No deben repetirse si el Gateway ya se encuentra operativo.
 
-Se implementaron restricciones de acceso mediante Network Security Groups de Azure.
+### 8.3. Seguridad del Gateway
 
-La configuración permite que Azure Functions se comunique con el Gateway utilizando la red privada.
+Se implementaron restricciones mediante Network Security Groups.
 
-Características:
+| Prioridad | Regla | Origen | Destino | Puerto | Acción |
+|---|---|---|---|---|---|
+| 1100 | Allow-Functions-Gateway | 10.0.2.0/26 | 10.0.1.4 | 8080 | Allow |
+| 1101 | Deny-Other-Gateway | Cualquier origen | 10.0.1.4 | 8080 | Deny |
 
-- Los microservicios no publican directamente sus puertos en Azure.
-- El acceso SSH se encuentra restringido al origen administrativo autorizado.
-- Azure Functions utiliza la subred `subnet-functions`.
-- La subred de Functions tiene el rango `10.0.2.0/26`.
-- El Gateway utiliza la dirección privada `10.0.1.4:8080`.
-- El acceso entrante al puerto 8080 desde otros orígenes queda restringido.
+Azure Functions puede comunicarse con el Gateway mediante la subred autorizada.
 
-La protección actual se realiza mediante aislamiento de red y reglas NSG.
+El acceso SSH administrativo se encuentra restringido a un origen autorizado.
 
-No se implementó autenticación JWT de clientes ni terminación HTTPS en NGINX.
+Los microservicios y MySQL no publican directamente sus puertos hacia Internet.
 
-El Gateway no se encuentra expuesto como una API pública de Internet.
+La protección corresponde principalmente a aislamiento de red y control de acceso mediante NSG.
 
-### 8.4. Verificación del Gateway desde Manager
+No se implementó JWT ni terminación HTTPS en NGINX.
+
+### 8.4. Verificación desde Manager
 
 ```powershell
 az vm run-command invoke `
@@ -829,10 +888,6 @@ az vm run-command invoke `
 
 Resultado comprobado:
 
-```text
-HTTP/1.1 200 OK
-```
-
 ```json
 {
     "status": "UP",
@@ -840,7 +895,9 @@ HTTP/1.1 200 OK
 }
 ```
 
-### 8.5. Verificación de acceso restringido desde Worker
+Código HTTP 200.
+
+### 8.5. Verificación desde Worker
 
 ```powershell
 az vm run-command invoke `
@@ -855,19 +912,19 @@ az vm run-command invoke `
 Resultado comprobado:
 
 ```text
-curl: (28) Failed to connect to 10.0.1.4 port 8080
+curl: (28) Failed to connect
 Timeout was reached
 ```
 
-Este resultado demuestra que el acceso desde el Worker fue bloqueado.
+El intento de conexión desde Worker fue bloqueado.
 
-Azure Functions, por su parte, logró comunicarse exitosamente con el Gateway mediante la red privada.
+Azure Functions logró comunicarse correctamente mediante la red privada autorizada.
 
-Los comandos de Azure VM Run Command requieren autorización sobre las máquinas virtuales y ejecutan las solicitudes desde ellas, no desde un cliente externo público.
+Los comandos Azure VM Run Command ejecutan las solicitudes desde las máquinas virtuales y no corresponden a solicitudes directas desde un cliente externo.
 
 ## 9. Integración y despliegue continuo CI/CD
 
-La automatización del proyecto se implementó utilizando GitHub Actions.
+La automatización utiliza GitHub Actions.
 
 ### 9.1. Pipeline CI
 
@@ -875,30 +932,30 @@ Archivo:
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml)
 
-El pipeline se ejecuta cuando se realiza:
+El pipeline se ejecuta mediante:
 
-- Push a la rama `main`.
-- Pull request hacia `main`.
+- Push a main.
+- Pull request hacia main.
 - Ejecución manual.
 
-El pipeline utiliza una matriz de ocho microservicios.
+Utiliza una matriz de ocho microservicios.
 
-Sus etapas son:
+Etapas:
 
-1. Descargar el código fuente.
+1. Descargar el código.
 2. Configurar Java 21.
-3. Preparar MySQL 8.4 para pruebas.
-4. Compilar los microservicios.
+3. Preparar MySQL para pruebas.
+4. Compilar las aplicaciones.
 5. Ejecutar pruebas automatizadas.
-6. Construir imágenes Docker.
+6. Construir las imágenes Docker.
 
-El comando de compilación y pruebas utilizado es:
+Comando utilizado:
 
 ```bash
 mvn -B clean verify -DfailIfNoTests=true
 ```
 
-Las pruebas de arranque del microservicio de notificaciones utilizan H2 en memoria, permitiendo ejecutarse sin depender de una base de datos MySQL local.
+El microservicio de notificaciones utiliza H2 en memoria para sus pruebas de contexto.
 
 ### 9.2. Pipeline CD
 
@@ -906,29 +963,39 @@ Archivo:
 
 [.github/workflows/cd.yml](.github/workflows/cd.yml)
 
-El pipeline CD se ejecuta automáticamente después de que el pipeline CI finaliza exitosamente para un push a `main` del propio repositorio.
+El pipeline CD se activa automáticamente después de una ejecución exitosa de CI correspondiente a un push a main del propio repositorio.
 
-Sus etapas son:
+Etapas:
 
 1. Descargar el código validado.
-2. Construir las imágenes Docker.
+2. Construir las ocho imágenes Docker.
 3. Autenticarse en Azure mediante OIDC.
-4. Iniciar sesión en Azure Container Registry.
-5. Publicar las ocho imágenes.
-6. Actualizar las etiquetas del Docker Stack.
+4. Autenticarse en ACR.
+5. Publicar las imágenes.
+6. Actualizar las etiquetas del Stack.
 7. Desplegar los microservicios en Azure Swarm.
 8. Verificar las versiones desplegadas.
-9. Verificar los endpoints de los ocho microservicios.
+9. Comprobar los ocho endpoints.
 
-El pipeline comprueba que el commit que se va a desplegar sea el más reciente de la rama principal.
+El pipeline verifica que el commit destinado al despliegue corresponda a la versión más reciente de main.
 
-Esto permite evitar despliegues de versiones desactualizadas.
+```mermaid
+flowchart LR
+    A[Git push] --> B[GitHub Actions CI]
+    B --> C[Compilacion]
+    C --> D[Pruebas automatizadas]
+    D --> E[Docker build]
+    E --> F[GitHub Actions CD]
+    F --> G[Azure Container Registry]
+    G --> H[Docker Swarm Azure]
+    H --> I[Verificacion HTTP]
+```
 
-### 9.3. Autenticación segura mediante OIDC
+### 9.3. Autenticación OIDC
 
-GitHub Actions utiliza autenticación federada mediante OpenID Connect.
+GitHub Actions utiliza OpenID Connect para autenticarse con Microsoft Azure.
 
-Los identificadores de Azure se configuran como secretos del repositorio:
+Los identificadores correspondientes se configuran mediante secretos del repositorio:
 
 ```text
 AZURE_CLIENT_ID
@@ -936,55 +1003,73 @@ AZURE_TENANT_ID
 AZURE_SUBSCRIPTION_ID
 ```
 
-Los valores correspondientes no se encuentran publicados en el código fuente.
+Los valores reales no se encuentran publicados en el código.
 
-La identidad federada requiere los permisos necesarios para publicar imágenes, desplegar recursos y ejecutar las operaciones autorizadas sobre las máquinas virtuales.
+La identidad federada dispone de permisos para las operaciones autorizadas de publicación y despliegue.
 
 ### 9.4. Resultados de CI/CD
 
-Ejecuciones correspondientes al commit `268ad36`, realizadas el 2 de diciembre de 2026:
+Ejecuciones del 2 de diciembre de 2026:
 
-| Pipeline | Resultado | Duración |
-|---|---|---|
-| CI | Success | 6 minutos y 11 segundos |
-| CD | Success | 3 minutos y 54 segundos |
+| Pipeline | Commit | Resultado | Duración |
+|---|---|---|---|
+| CI #6 | 268ad36 | Success | 6m 11s |
+| CD #5 | 268ad36 | Success | 3m 54s |
+| CI #7 | 472ba02 | Success | 2m 30s |
+| CD #6 | 472ba02 | Success | 3m 52s |
+
+El pipeline CI #7 completó correctamente sus ocho trabajos.
+
+El pipeline CD #6 completó la publicación de ocho imágenes y el despliegue correspondiente.
+
+Los ocho microservicios utilizaron las imágenes del commit:
+
+```text
+472ba02a3c77e8bb059ff710f94077de08876586
+```
+
+Después del despliegue se comprobaron diez servicios operativos.
 
 Evidencias:
 
-- [Ejecución CI #6](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/runs/46906920509)
-- [Ejecución CD #5](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/runs/46908157546)
+- [CI #6](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/runs/46906920509)
+- [CD #5](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/runs/46908157546)
+- [CI #7](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/runs/46936228102)
+- [Historial de despliegues CD](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3/actions/workflows/cd.yml)
 
-Los ocho microservicios fueron compilados, probados, publicados y desplegados correctamente.
+El pipeline CD no utiliza la opción prune, conservando los servicios MySQL y NGINX administrados separadamente.
 
-Después del despliegue se comprobaron los diez servicios del entorno con una réplica operativa cada uno.
-
-El pipeline CD no utiliza la opción `--prune`, por lo que no elimina los servicios que se administran separadamente del Stack.
-
-La Function App y el API Gateway fueron desplegados de forma independiente. El pipeline CI/CD actual no incluye la compilación y publicación automática de Azure Functions.
+Actualmente Azure Functions y el API Gateway se despliegan mediante procedimientos independientes.
 
 ## 10. Azure Queue Storage y Azure Functions
 
 ### 10.1. Azure Queue Storage
 
-Se implementó una cola de mensajes denominada:
+Cola utilizada:
 
 ```text
 pedidos-creados
 ```
 
-La cola permite separar la creación de pedidos del procesamiento de notificaciones.
+Productor:
 
-El productor de mensajes es `ms-pedidos`.
+```text
+ms-pedidos
+```
 
-El consumidor de mensajes es Azure Functions.
+Consumidor:
 
-El evento utilizado por el sistema es:
+```text
+Azure Functions
+```
+
+Evento:
 
 ```text
 PEDIDO_CREADO
 ```
 
-Ejemplo de mensaje:
+Ejemplo:
 
 ```json
 {
@@ -997,13 +1082,13 @@ Ejemplo de mensaje:
 }
 ```
 
-El mensaje se publica utilizando codificación Base64.
+Los mensajes se publican mediante codificación Base64.
 
-La comunicación asíncrona permite desacoplar la creación del pedido del procesamiento de su notificación.
+La comunicación asíncrona permite desacoplar la creación del pedido del procesamiento de notificaciones.
 
 ### 10.2. Configuración del productor
 
-El microservicio de pedidos utiliza las siguientes variables en Azure:
+Variables utilizadas:
 
 ```text
 AZURE_QUEUE_ENABLED=true
@@ -1012,40 +1097,29 @@ AZURE_QUEUE_NAME=pedidos-creados
 AZURE_CLIENT_ID
 ```
 
-La identidad administrada utilizada por el productor requiere permisos para enviar mensajes a la cola.
+El productor utiliza una identidad administrada con permisos para enviar mensajes a la cola.
 
-El rol utilizado para esta operación es:
+Rol:
 
 ```text
 Storage Queue Data Message Sender
 ```
 
-El acceso se realiza mediante Microsoft Entra ID y RBAC, evitando el uso de claves compartidas de almacenamiento.
+La autenticación se realiza mediante Microsoft Entra ID y RBAC.
 
 ### 10.3. Azure Functions
 
-La función serverless desarrollada se encuentra en:
+Componente:
 
 [function-pedidos/](function-pedidos/)
 
-Nombre de la función:
+Nombre:
 
 ```text
 ProcesarPedidoCreado
 ```
 
-Tecnologías:
-
-- Java 21.
-- Azure Functions.
-- Maven.
-- Jackson.
-- JUnit.
-- Mockito.
-
-La función utiliza la anotación `@QueueTrigger` para consumir automáticamente mensajes de Azure Queue Storage.
-
-Configuración del trigger:
+Trigger utilizado:
 
 ```java
 @QueueTrigger(
@@ -1057,26 +1131,24 @@ Configuración del trigger:
 
 La función realiza las siguientes operaciones:
 
-1. Recibe el mensaje de la cola.
+1. Consume el mensaje de la cola.
 2. Interpreta el contenido JSON.
 3. Valida el tipo de evento.
-4. Verifica los identificadores del pedido y usuario.
-5. Valida el total del pedido.
-6. Consulta el microservicio de usuarios mediante NGINX.
-7. Obtiene el correo electrónico del usuario.
-8. Construye la notificación.
-9. Solicita su registro a `ms-notificaciones`.
+4. Verifica el identificador del pedido.
+5. Verifica el identificador del usuario.
+6. Valida el total.
+7. Consulta los datos del usuario.
+8. Obtiene el correo electrónico.
+9. Solicita el registro de una notificación.
 10. Registra el resultado en Application Insights.
 
-Si se produce un error durante el procesamiento, la función lanza una excepción para permitir que Azure Functions realice los reintentos correspondientes.
+Cuando ocurre un error, la función lanza una excepción para permitir los reintentos correspondientes.
 
-### 10.4. Configuración de procesamiento
+### 10.4. Configuración del procesamiento
 
-El archivo:
+Archivo:
 
 [function-pedidos/host.json](function-pedidos/host.json)
-
-Configura los siguientes parámetros:
 
 | Parámetro | Valor |
 |---|---|
@@ -1086,15 +1158,17 @@ Configura los siguientes parámetros:
 | Máximo número de intentos | 5 |
 | Codificación | Base64 |
 
-Si un mensaje supera el máximo de intentos de procesamiento, puede ser enviado a:
+Los mensajes que superan el máximo de intentos pueden ser enviados a:
 
 ```text
 pedidos-creados-poison
 ```
 
-La utilización de una cola no garantiza que los mensajes se entreguen una única vez. Por este motivo se incorporó idempotencia en el microservicio de notificaciones.
+Azure Queue Storage puede entregar nuevamente un mensaje.
 
-### 10.5. Compilación y pruebas de Azure Functions
+Por esta razón, ms-notificaciones incorpora idempotencia asociada al identificador del pedido.
+
+### 10.5. Compilación y pruebas
 
 Desde la raíz del proyecto:
 
@@ -1102,45 +1176,49 @@ Desde la raíz del proyecto:
 mvn -f function-pedidos/pom.xml clean test
 ```
 
-Compilar la función:
+Compilar:
 
 ```powershell
 mvn -f function-pedidos/pom.xml clean package
 ```
 
-El paquete generado se encuentra en:
+Resultado comprobado:
+
+- 5 pruebas aprobadas.
+- 0 errores.
+- Compilación correcta.
+
+Paquete generado:
 
 ```text
 function-pedidos/target/azure-functions/func-tiendapc-pedidos-ep3
 ```
 
-### 10.6. Configuración de la Function App
+### 10.6. Configuración de Function App
 
-La aplicación utiliza:
+Características:
 
-- Sistema operativo Linux.
 - Runtime Java 21.
 - Azure Functions Runtime 4.
+- Sistema operativo Linux.
 - Almacenamiento de host.
-- Application Insights.
-- Integración con la red virtual.
-- Conexión autorizada a Azure Queue Storage.
+- Integración con Application Insights.
+- Integración con red virtual.
+- Acceso autorizado a Azure Queue Storage.
 
-La variable de entorno utilizada para acceder al Gateway es:
+Variable de acceso al Gateway:
 
 ```text
 GATEWAY_BASE_URL=http://10.0.1.4:8080
 ```
 
-La conexión `PedidosStorage` debe configurarse de manera segura y disponer de permisos para consumir y procesar los mensajes de la cola.
+La conexión PedidosStorage debe configurarse con los permisos necesarios.
 
-Las cadenas de conexión, claves y credenciales no deben incluirse en GitHub.
+No deben publicarse cadenas de conexión ni credenciales.
 
 ### 10.7. Empaquetado y despliegue
 
-El despliegue de la función se realizó mediante un archivo ZIP compatible con Linux.
-
-Para generar el archivo desde PowerShell:
+Generar el paquete ZIP desde PowerShell:
 
 ```powershell
 $stage = (
@@ -1163,7 +1241,6 @@ $archive = [System.IO.Compression.ZipFile]::Open(
 )
 
 try {
-
     Get-ChildItem -LiteralPath $stage -Recurse -File |
     Where-Object Name -ne "local.settings.json" |
     ForEach-Object {
@@ -1178,14 +1255,13 @@ try {
             $entry
         ) | Out-Null
     }
-
-} finally {
-
+}
+finally {
     $archive.Dispose()
 }
 ```
 
-Desplegar el archivo ZIP:
+Desplegar:
 
 ```powershell
 az functionapp deployment source config-zip `
@@ -1194,7 +1270,7 @@ az functionapp deployment source config-zip `
     --src "$zip"
 ```
 
-Verificar la función:
+Verificar las funciones:
 
 ```powershell
 az functionapp function list `
@@ -1204,13 +1280,11 @@ az functionapp function list `
     -o table
 ```
 
-La función debe aparecer habilitada.
+No es necesario repetir el despliegue si no existen modificaciones en el código de Azure Functions.
 
-No es necesario repetir el despliegue si no se han realizado modificaciones en el código de la función.
+### 10.8. Application Insights
 
-### 10.8. Monitorización mediante Application Insights
-
-Application Insights permite consultar los registros de ejecución de Azure Functions.
+Consultar las ejecuciones:
 
 ```powershell
 az monitor app-insights query `
@@ -1221,23 +1295,50 @@ az monitor app-insights query `
     -o json
 ```
 
-Este comando requiere la extensión `application-insights` de Azure CLI.
+El comando requiere la extensión application-insights de Azure CLI.
 
-Los registros permiten comprobar:
+Resultados comprobados:
 
-- Fecha y hora de ejecución.
-- Nombre de la función.
-- Resultado del procesamiento.
-- Duración.
-- Identificador de operación.
+| Ejecución UTC | Resultado | Duración aproximada |
+|---|---|---:|
+| 02/12/2026 14:15:58 | Success | 964,54 ms |
+| 02/12/2026 17:24:00 | Success | 1280,41 ms |
+| 02/12/2026 17:31:40 | Success | 537,18 ms |
 
-Durante las pruebas realizadas, las ejecuciones asociadas a los pedidos y al evento repetido finalizaron correctamente.
+Las ejecuciones asociadas a los pedidos y al evento repetido finalizaron correctamente.
 
 ## 11. Pruebas de integración e idempotencia
 
-### 11.1. Creación de un pedido
+### 11.1. Datos utilizados
 
-Para realizar la prueba se utiliza un usuario y un producto previamente registrados.
+Usuario de prueba:
+
+| Campo | Valor |
+|---|---|
+| ID | 1 |
+| Nombre | Usuario Prueba |
+| Correo | prueba.ev3@example.com |
+
+Producto de prueba:
+
+| Campo | Valor |
+|---|---|
+| ID | 1 |
+| Nombre | RTX 3060 |
+| Marca | NVIDIA |
+| Precio | 150000 |
+
+Pedido comprobado:
+
+| Campo | Valor |
+|---|---|
+| ID | 3 |
+| Usuario | 1 |
+| Cantidad | 2 |
+| Total | 300000 |
+| Estado | PENDIENTE |
+
+### 11.2. Creación del pedido
 
 Endpoint:
 
@@ -1245,35 +1346,17 @@ Endpoint:
 POST /api/pedidos
 ```
 
-Ejemplo:
+La estructura del cuerpo de la solicitud se encuentra documentada en el microservicio de pedidos.
 
-```json
-{
-    "usuarioId": 1,
-    "total": 300000,
-    "detalles": [
-        {
-            "productoId": 1,
-            "cantidad": 2,
-            "precioUnitario": 150000
-        }
-    ]
-}
-```
-
-En Azure, la solicitud se realiza desde un origen autorizado mediante el API Gateway.
-
-La respuesta esperada es:
+Resultado comprobado:
 
 ```text
 HTTP 201 Created
 ```
 
-El identificador generado por la aplicación debe utilizarse para verificar la notificación correspondiente.
+El pedido fue registrado correctamente y se publicó el evento correspondiente en Azure Queue Storage.
 
-### 11.2. Verificación de Azure Queue Storage
-
-Consultar los mensajes visibles de la cola:
+### 11.3. Verificación de la cola
 
 ```powershell
 az storage message peek `
@@ -1284,13 +1367,13 @@ az storage message peek `
     -o json
 ```
 
-Para una prueba controlada, la función puede deshabilitarse temporalmente antes de generar el pedido, siempre que se encuentre en un entorno de pruebas autorizado.
+Durante una prueba controlada se deshabilitó temporalmente Azure Functions para observar el evento publicado.
 
-De esta manera es posible observar el mensaje antes de que sea consumido.
+Posteriormente, la función fue habilitada y procesó los mensajes.
 
-Posteriormente debe habilitarse nuevamente la función.
+La Function App permanece habilitada después de las pruebas.
 
-### 11.3. Verificación de la notificación
+### 11.4. Verificación de la notificación
 
 Endpoint:
 
@@ -1298,7 +1381,7 @@ Endpoint:
 GET /api/notificaciones/pedido/{pedidoId}
 ```
 
-Ejemplo de consulta para el pedido ID 3:
+Consultar la notificación asociada al pedido 3:
 
 ```powershell
 az vm run-command invoke `
@@ -1310,38 +1393,43 @@ az vm run-command invoke `
     -o tsv
 ```
 
-Resultado obtenido:
+Resultado comprobado:
 
-```json
-{
-    "id": 2,
-    "pedidoId": 3,
-    "destinatario": "prueba.ev3@example.com",
-    "mensaje": "Su pedido Nro. 3 ha sido creado correctamente. Total: 300000. Estado: PENDIENTE",
-    "tipo": "PEDIDO_CREADO",
-    "estado": "PENDIENTE",
-    "fechaCreacion": "2026-12-02T17:24:01.572087"
-}
+| Campo | Valor |
+|---|---|
+| ID notificación | 2 |
+| pedidoId | 3 |
+| Destinatario | prueba.ev3@example.com |
+| Tipo | PEDIDO_CREADO |
+| Estado | PENDIENTE |
+| Fecha de creación | 2026-12-02T17:24:01.572087 |
+
+Mensaje generado:
+
+```text
+Su pedido Nro. 3 ha sido creado correctamente. Total: 300000. Estado: PENDIENTE
 ```
 
-### 11.4. Prevención de notificaciones duplicadas
+### 11.5. Idempotencia
 
-El microservicio de notificaciones incorpora una restricción de unicidad sobre el campo `pedidoId`.
+El microservicio de notificaciones incorpora una restricción de unicidad:
 
 ```java
 @Column(name = "pedido_id", unique = true)
 private Long pedidoId;
 ```
 
-Antes de registrar una notificación, el servicio verifica si ya existe otra asociada al mismo pedido.
+Antes de registrar una notificación, el servicio verifica si existe un registro asociado al mismo pedido.
 
 Si existe, devuelve el registro anterior.
 
-También incorpora manejo de excepciones de integridad de datos para responder ante solicitudes simultáneas que intenten registrar un mismo pedido.
+También incorpora manejo de excepciones de integridad de datos.
 
-### 11.5. Simulación de evento duplicado
+La restricción permite prevenir duplicados, aunque las condiciones de concurrencia elevada requieren pruebas adicionales.
 
-Para comprobar la idempotencia, se reconstruye un evento equivalente al correspondiente al pedido ya procesado.
+### 11.6. Simulación de evento duplicado
+
+Construir un evento equivalente al pedido procesado:
 
 ```powershell
 $eventoDuplicado = @{
@@ -1360,7 +1448,7 @@ $eventoDuplicadoBase64 = [Convert]::ToBase64String(
 )
 ```
 
-Enviar el evento a Azure Queue Storage:
+Enviar el evento:
 
 ```powershell
 az storage message put `
@@ -1371,15 +1459,33 @@ az storage message put `
     -o json
 ```
 
-Esta operación requiere un usuario autorizado para enviar mensajes a la cola.
+Esta operación requiere autorización sobre la cola.
 
-Durante las pruebas se asignó temporalmente el rol `Storage Queue Data Message Sender`, limitado a la cola `pedidos-creados`.
+Durante las pruebas se asignó temporalmente el rol Storage Queue Data Message Sender al usuario administrativo, limitado a la cola pedidos-creados.
 
-El permiso se conservará hasta finalizar la grabación del video demostrativo y se retirará cuando ya no sea necesario.
+El permiso se conservará hasta finalizar la grabación demostrativa.
 
-No deben retirarse los permisos correspondientes a las identidades utilizadas por los microservicios y Azure Functions.
+Posteriormente se retirará únicamente el permiso temporal.
 
-### 11.6. Verificación de mensajes fallidos
+Los permisos de las identidades administradas utilizadas por los servicios deben conservarse.
+
+### 11.7. Resultados de idempotencia
+
+| Indicador | Resultado |
+|---|---|
+| Notificaciones antes del evento repetido | 2 |
+| Notificaciones después del evento repetido | 2 |
+| Notificaciones duplicadas generadas | 0 |
+| Identificador de la notificación | Conservado |
+| Fecha de creación | Conservada |
+| Ejecución Azure Functions | Success |
+| Mensajes visibles pendientes | 0 |
+
+La notificación ID 1 corresponde a una prueba anterior a la actualización del modelo y conserva pedidoId=null.
+
+La notificación ID 2 corresponde al pedido ID 3.
+
+### 11.8. Verificación de mensajes fallidos
 
 ```powershell
 az storage queue exists `
@@ -1397,198 +1503,476 @@ Resultado comprobado:
 }
 ```
 
-Una cola sin mensajes visibles no demuestra por sí sola que el procesamiento haya finalizado correctamente.
+La ausencia de mensajes visibles no demuestra por sí sola el procesamiento correcto.
 
-Por este motivo, las pruebas también verifican las notificaciones almacenadas y las ejecuciones registradas en Application Insights.
+Por este motivo también se verificaron los registros de MySQL y Application Insights.
 
-### 11.7. Resultados de las pruebas realizadas
+### 11.9. Resumen de pruebas realizadas
 
 | Prueba | Resultado |
 |---|---|
 | Compilación de microservicios | Correcta |
-| Pruebas unitarias de notificaciones | 6 aprobadas |
-| Pruebas unitarias de Azure Functions | 5 aprobadas |
-| Fallos en pruebas de notificaciones | 0 |
-| Creación del usuario de prueba | Correcta |
-| Creación del producto de prueba | HTTP 201 |
-| Creación del pedido ID 3 | HTTP 201 |
+| Pruebas de notificaciones | 6 aprobadas |
+| Pruebas de Azure Functions | 5 aprobadas |
+| Creación de producto | HTTP 201 |
+| Creación de pedido ID 3 | HTTP 201 |
 | Publicación del evento | Correcta |
 | Consumo del evento | Correcto |
-| Generación automática de notificación | Correcta |
-| Consulta por pedidoId | HTTP 200 |
-| Envío de evento duplicado | Correcto |
-| Procesamiento del evento duplicado | Success |
-| Notificaciones antes del evento repetido | 2 |
-| Notificaciones después del evento repetido | 2 |
-| Nuevas notificaciones duplicadas | 0 |
-| Mensajes visibles pendientes | 0 |
-| Cola de mensajes fallidos | No existente |
+| Registro de notificación | Correcto |
+| Consulta de notificación por pedido | HTTP 200 |
+| Procesamiento de evento duplicado | Success |
+| Notificaciones duplicadas | 0 |
 | API Gateway desde Manager | HTTP 200 |
 | API Gateway desde Worker | Acceso bloqueado |
 | Pipeline CI | Success |
 | Pipeline CD | Success |
-| Servicios operativos en Azure | 10 de 10 |
+| Servicios operativos | 10/10 |
 
-La notificación ID 1 corresponde a una prueba realizada antes de actualizar el modelo de notificaciones. Se conservó con `pedidoId=null`.
+Durante una prueba del microservicio de usuarios se comprobó que la restricción de MySQL impide registrar correos duplicados.
 
-La notificación ID 2 corresponde al pedido ID 3 y conservó su identificador y fecha de creación después de procesar el evento repetido.
+Actualmente esa situación devuelve HTTP 500. La implementación de una respuesta HTTP 409 queda como mejora futura.
 
-Durante una prueba de usuarios se detectó que un correo duplicado es rechazado correctamente por la restricción de MySQL, aunque el controlador devuelve HTTP 500. El manejo de esta situación mediante HTTP 409 queda como una mejora futura.
+### 11.10. Validación desde cliente externo autorizado
+
+El 2 de diciembre de 2026 se realizó una prueba de extremo a extremo desde un computador Windows externo, utilizando un túnel SSH autenticado mediante clave privada.
+
+El acceso se realizó mediante http://127.0.0.1:18080, redirigiendo las solicitudes hacia el API Gateway NGINX desplegado en Azure.
+
+No fue necesario modificar las reglas NSG ni exponer públicamente el puerto 8080.
+
+| Prueba | Resultado |
+|---|---|
+| Autenticación SSH | Exitosa |
+| Túnel SSH | Operativo |
+| Endpoint /health | HTTP 200 |
+| Usuarios | HTTP 200 |
+| Productos | HTTP 200 |
+| Inventarios | HTTP 200 |
+| Carritos | HTTP 200 |
+| Pedidos | HTTP 200 |
+| Pagos | HTTP 200 |
+| Envíos | HTTP 200 |
+| Notificaciones | HTTP 200 |
+| Creación de pedido desde Windows | HTTP 201 |
+| ID del pedido | 4 |
+| ID del usuario | 1 |
+| ID del producto | 1 |
+| Cantidad | 1 |
+| Total del pedido | 150000 |
+| Estado del pedido | PENDIENTE |
+| Procesamiento mediante Azure Functions | Exitoso |
+| ID de la notificación | 3 |
+| Consulta de notificación por pedidoId | HTTP 200 |
+| Duración de Azure Functions | 1117,61 ms |
+| Tiempo entre registros de pedido y notificación | 6,94 segundos |
+
+La función ProcesarPedidoCreado registró una ejecución exitosa en Application Insights a las 20:06:37 UTC.
+
+La notificación asociada al pedido número 4 fue registrada automáticamente con el tipo PEDIDO_CREADO.
+
+El flujo comprobado fue:
+
+Cliente Windows -> Túnel SSH -> API Gateway -> ms-pedidos -> Azure Queue Storage -> Azure Functions -> API Gateway -> ms-notificaciones -> MySQL.
+
+Finalmente, el cliente externo recuperó la notificación mediante GET /api/notificaciones/pedido/4.
+
+Esta prueba complementa las pruebas anteriores de escalabilidad horizontal y carga realizadas con una y tres réplicas de ms-productos.
+
+La validación demuestra el funcionamiento de extremo a extremo mediante acceso autorizado, sin publicar el API Gateway directamente en Internet.
 
 ## 12. Escalabilidad, disponibilidad y mantenibilidad
 
 ### 12.1. Escalabilidad
 
-Docker Swarm permite aumentar o disminuir el número de réplicas de los microservicios según las necesidades del sistema.
+Docker Swarm permite aumentar y disminuir las réplicas de los microservicios de manera independiente.
 
-La utilización de servicios independientes permite escalar componentes específicos sin necesidad de aumentar las réplicas de todos los microservicios.
+Por ejemplo, ms-productos puede aumentar su número de instancias cuando se necesita distribuir una mayor cantidad de consultas al catálogo.
 
-Por ejemplo, `ms-productos` puede aumentar sus réplicas cuando existe una mayor cantidad de consultas al catálogo.
+La escalabilidad implementada corresponde a escalado horizontal manual.
 
 ### 12.2. Escalabilidad en Azure
 
-Ejemplo de prueba desde la consola Linux del Manager:
+El 2 de diciembre de 2026 se realizaron pruebas de escalabilidad y carga sobre ms-productos.
+
+#### Estado inicial
+
+| Característica | Manager | Worker |
+|---|---|---|
+| Estado | Ready | Ready |
+| Disponibilidad | Active | Active |
+| Docker Engine | 29.10.1 | 29.10.1 |
+| CPU | 2 vCPU | 2 vCPU |
+| RAM total | 7,7 GiB | 7,7 GiB |
+| RAM disponible | 5,8 GiB | 5,8 GiB |
+
+Inicialmente los diez servicios disponían de una réplica cada uno.
+
+ms-productos se encontraba ejecutándose en el Worker.
+
+#### Escalado ascendente
+
+Desde el Manager se ejecutó:
 
 ```bash
-sudo docker service scale tiendapc_ms-productos=2
+docker service scale --detach=true tiendapc_ms-productos=3
 ```
 
-Consultar las tareas:
+Verificar servicios:
 
 ```bash
-sudo docker service ps tiendapc_ms-productos
+docker service ls
 ```
 
-Una vez que las réplicas estén disponibles, verificar el endpoint:
+Verificar distribución:
 
 ```bash
-curl -fsS http://127.0.0.1:8080/api/productos
+docker service ps tiendapc_ms-productos --filter desired-state=running
 ```
 
-Restaurar la configuración inicial:
+Resultado comprobado:
+
+| Réplica | Nodo | Estado |
+|---|---|---|
+| ms-productos.1 | vm-tiendapc-worker | Running |
+| ms-productos.2 | vm-tiendapc-manager | Running |
+| ms-productos.3 | vm-tiendapc-worker | Running |
+
+El servicio alcanzó correctamente el estado 3/3.
+
+Docker Swarm distribuyó automáticamente las réplicas entre los dos nodos.
+
+```mermaid
+flowchart TD
+    G[API Gateway NGINX] --> S[Servicio ms-productos]
+
+    S --> P1
+    S --> P2
+    S --> P3
+
+    subgraph M[VM Manager]
+        P2[ms-productos.2]
+        DB[(MySQL)]
+    end
+
+    subgraph W[VM Worker]
+        P1[ms-productos.1]
+        P3[ms-productos.3]
+    end
+
+    P1 --> DB
+    P2 --> DB
+    P3 --> DB
+```
+
+#### Verificación del Gateway
 
 ```bash
-sudo docker service scale tiendapc_ms-productos=1
+curl -i http://127.0.0.1:8080/api/productos
 ```
 
-Antes de realizar esta prueba debe verificarse que los nodos dispongan de memoria y CPU suficientes.
+Resultado:
 
-La prueba de escalabilidad específica en Azure y las pruebas bajo diferentes condiciones de carga deben completarse como evidencia adicional para la presentación.
+```text
+HTTP 200
+```
+
+La consulta recuperó correctamente el producto RTX 3060.
+
+No fue necesario modificar la configuración de NGINX.
+
+#### Pruebas de carga
+
+| Parámetro | Valor |
+|---|---|
+| Método | GET |
+| Endpoint | /api/productos |
+| Solicitudes por escenario | 100 |
+| Concurrencia máxima | 10 |
+| Tiempo máximo por solicitud | 15 segundos |
+| Origen | VM Manager |
+| Acceso | API Gateway |
+| Escenarios | Una y tres réplicas |
+
+Script utilizado:
+
+```bash
+#!/bin/bash
+
+set -euo pipefail
+
+echo "=== PRUEBA DE CARGA TIENDAPC ==="
+echo "Solicitudes: 100"
+echo "Concurrencia: 10"
+echo "Endpoint: /api/productos"
+
+RESULTADOS=$(mktemp)
+trap 'rm -f "$RESULTADOS"' EXIT
+
+INICIO=$(date +%s%N)
+
+seq 1 100 | xargs -P 10 -I '{}' curl -s \
+    --max-time 15 \
+    -o /dev/null \
+    -w "%{http_code} %{time_total}\n" \
+    http://127.0.0.1:8080/api/productos \
+    > "$RESULTADOS"
+
+FIN=$(date +%s%N)
+
+echo "=== CODIGOS HTTP ==="
+
+awk '{print $1}' "$RESULTADOS" | sort | uniq -c
+
+echo "=== ESTADISTICAS ==="
+
+awk '
+{
+    total += $2
+    if (NR == 1 || $2 < minimo) minimo = $2
+    if ($2 > maximo) maximo = $2
+    if ($1 == 200) exitosas++
+}
+END {
+    printf "Solicitudes totales: %d\n", NR
+    printf "Solicitudes exitosas: %d\n", exitosas
+    printf "Solicitudes fallidas: %d\n", NR-exitosas
+    printf "Tasa de exito: %.2f%%\n", exitosas*100/NR
+    printf "Tiempo promedio: %.2f ms\n", total/NR*1000
+    printf "Tiempo minimo: %.2f ms\n", minimo*1000
+    printf "Tiempo maximo: %.2f ms\n", maximo*1000
+}' "$RESULTADOS"
+
+awk -v inicio="$INICIO" -v fin="$FIN" \
+    'BEGIN {printf "Duracion total: %.2f segundos\n", (fin-inicio)/1000000000}'
+```
+
+La prueba se realizó mediante consultas GET para evitar modificaciones de los datos.
+
+El script corresponde al utilizado en las pruebas exitosas. Ante errores de transporte, su configuración puede interrumpir la ejecución antes de producir las estadísticas completas.
+
+#### Resultados con tres réplicas
+
+```text
+Solicitudes totales: 100
+Solicitudes exitosas: 100
+Solicitudes fallidas: 0
+Tasa de exito: 100.00%
+Tiempo promedio: 89.04 ms
+Tiempo minimo: 9.19 ms
+Tiempo maximo: 690.93 ms
+Duracion total: 1.27 segundos
+```
+
+#### Consumo de recursos
+
+Se verificaron los recursos mediante:
+
+```bash
+hostname
+free -h
+uptime
+docker stats --no-stream
+```
+
+| Indicador | Manager | Worker |
+|---|---:|---:|
+| RAM total | 7,7 GiB | 7,7 GiB |
+| RAM utilizada antes | 1,9 GiB | 1,9 GiB |
+| RAM utilizada después | 2,2 GiB | 2,2 GiB |
+| RAM disponible después | 5,5 GiB | 5,6 GiB |
+| Carga promedio de 1 minuto | 0,05 | 0,12 |
+| Réplicas de productos | 1 | 2 |
+
+Consumo individual:
+
+| Réplica | Nodo | Memoria | CPU |
+|---|---|---:|---:|
+| ms-productos.1 | Worker | 261,7 MiB | 0,07% |
+| ms-productos.2 | Manager | 252,6 MiB | 0,08% |
+| ms-productos.3 | Worker | 259,2 MiB | 0,10% |
+| Total memoria | | 773,5 MiB | |
+
+No se observó saturación en las mediciones posteriores a las pruebas.
+
+Estos valores no representan necesariamente el consumo máximo durante la ejecución de las solicitudes.
+
+#### Escalado descendente
+
+Se restauró la configuración original:
+
+```bash
+docker service scale --detach=true tiendapc_ms-productos=1
+```
+
+Verificar:
+
+```bash
+docker service ls
+```
+
+```bash
+docker service ps tiendapc_ms-productos --filter desired-state=running
+```
+
+El servicio regresó correctamente al estado 1/1.
+
+La réplica restante continuó ejecutándose en Worker.
+
+El endpoint volvió a responder con HTTP 200.
+
+#### Resultados con una réplica
+
+Se ejecutó nuevamente la misma prueba:
+
+```text
+Solicitudes totales: 100
+Solicitudes exitosas: 100
+Solicitudes fallidas: 0
+Tasa de exito: 100.00%
+Tiempo promedio: 25.63 ms
+Tiempo minimo: 10.49 ms
+Tiempo maximo: 50.02 ms
+Duracion total: 0.55 segundos
+```
+
+#### Comparación de rendimiento
+
+| Indicador | Una réplica | Tres réplicas |
+|---|---:|---:|
+| Solicitudes | 100 | 100 |
+| Concurrencia máxima | 10 | 10 |
+| Solicitudes exitosas | 100 | 100 |
+| Solicitudes fallidas | 0 | 0 |
+| Tasa de éxito | 100% | 100% |
+| Tiempo promedio | 25,63 ms | 89,04 ms |
+| Tiempo mínimo | 10,49 ms | 9,19 ms |
+| Tiempo máximo | 50,02 ms | 690,93 ms |
+| Duración total | 0,55 s | 1,27 s |
+| Solicitudes por segundo aproximadas | 181,82 | 78,74 |
+
+#### Análisis de resultados
+
+Las dos configuraciones procesaron correctamente todas las solicitudes.
+
+En esta prueba, la configuración de una réplica presentó un menor tiempo promedio de respuesta.
+
+Entre los factores que podrían influir se encuentran:
+
+- Volumen reducido de solicitudes.
+- Calentamiento de las nuevas instancias.
+- Utilización de caché.
+- Comunicación entre nodos.
+- Uso de una instancia MySQL compartida.
+- Distribución de conexiones.
+
+No se realizaron suficientes mediciones para determinar la causa exacta de las diferencias.
+
+Tampoco se alcanzaron condiciones de saturación que permitan establecer la capacidad máxima del sistema.
+
+La escalabilidad horizontal permite distribuir las tareas y aumentar la capacidad potencial de procesamiento, pero no garantiza menores tiempos de respuesta bajo cualquier condición.
+
+#### Resultado final
+
+| Verificación | Resultado |
+|---|---|
+| Escalado de 1 a 3 réplicas | Exitoso |
+| Distribución entre nodos | Exitosa |
+| Tres réplicas operativas | Correcto |
+| API Gateway después del escalado | HTTP 200 |
+| Prueba con tres réplicas | 100% de éxito |
+| Escalado de 3 a 1 réplica | Exitoso |
+| API Gateway después del escalado descendente | HTTP 200 |
+| Prueba con una réplica | 100% de éxito |
+| Solicitudes totales | 200 |
+| Solicitudes fallidas | 0 |
+| Servicios operativos al finalizar | 10/10 |
+| Configuración original restaurada | Correctamente |
+
+Las pruebas aportan evidencia para los indicadores IE8 e IE15 de la Evaluación Parcial 3.
+
+El escalado corresponde a un procedimiento manual. No se implementó un autoscaler basado en métricas.
+
+Las pruebas verificaron el funcionamiento después de cada modificación, pero no midieron continuamente las solicitudes durante la transición.
 
 ### 12.3. Disponibilidad
 
-La utilización de Docker Swarm permite:
+Docker Swarm permite:
 
 - Distribuir contenedores entre nodos.
-- Reiniciar tareas que presentan errores.
+- Reiniciar tareas ante determinados errores.
 - Administrar servicios de manera centralizada.
-- Ajustar el número de réplicas.
-- Mantener nombres de servicios internos estables.
+- Ajustar la cantidad de réplicas.
+- Mantener nombres internos estables.
 
-El volumen persistente de MySQL permite conservar la información cuando se reinician los contenedores.
+La persistencia de MySQL permite conservar los datos ante reinicios de contenedores.
 
-El clúster actual dispone de un Manager y un Worker.
+El clúster dispone de un Manager y un Worker.
 
-Un único Manager no proporciona alta disponibilidad del plano de control. MySQL también dispone de una única réplica persistente.
+Un único Manager no proporciona alta disponibilidad del plano de control.
 
-Por lo tanto, el proyecto demuestra distribución y escalabilidad de los microservicios, pero no una arquitectura completamente tolerante a fallos.
+MySQL y el API Gateway también utilizan una única réplica.
+
+Por lo tanto, la arquitectura demuestra distribución y escalabilidad, pero no corresponde a una solución completamente tolerante a fallos.
 
 ### 12.4. Mantenibilidad
 
-La arquitectura facilita la mantenibilidad mediante:
+La mantenibilidad se facilita mediante:
 
 - Separación del código por microservicio.
-- Archivos Dockerfile independientes.
-- Configuración centralizada mediante Docker Compose y Docker Stack.
-- Automatización de compilaciones y pruebas.
-- Despliegue mediante GitHub Actions.
+- Dockerfiles independientes.
+- Configuración centralizada.
+- Pruebas automatizadas.
+- Automatización mediante GitHub Actions.
 - Control de versiones con Git.
-- Identificación de imágenes mediante el SHA del commit.
-- Documentación individual de los componentes.
-- Monitorización de las funciones serverless.
+- Etiquetado de imágenes mediante SHA.
+- Documentación individual.
+- Monitorización con Application Insights.
 
-### 12.5. Decisiones técnicas
+### 12.5. Justificación de decisiones técnicas
 
-Se seleccionó Microsoft Azure como plataforma cloud debido a la disponibilidad de servicios de infraestructura, almacenamiento, registro de contenedores y procesamiento serverless.
+Microsoft Azure permite integrar infraestructura, almacenamiento, registro de contenedores y servicios serverless.
 
-Docker Swarm permite gestionar los microservicios distribuidos utilizando herramientas de Docker.
+Docker Swarm permite administrar microservicios distribuidos utilizando herramientas Docker.
 
-NGINX fue seleccionado como API Gateway para centralizar las solicitudes y evitar la exposición directa de los microservicios.
+NGINX centraliza las solicitudes y reduce la exposición directa de los microservicios.
 
-Azure Queue Storage permite desacoplar el productor del consumidor de mensajes.
+Azure Queue Storage permite desacoplar el productor y consumidor de eventos.
 
-Azure Functions permite ejecutar el procesamiento de pedidos sin administrar un servidor dedicado exclusivamente para dicha función.
+Azure Functions permite procesar eventos sin administrar un servidor dedicado para dicha función.
 
-La idempotencia evita que la entrega repetida de un evento genere registros duplicados.
+La idempotencia evita registros duplicados cuando un evento es entregado nuevamente.
 
-GitHub Actions permite automatizar las etapas de integración y despliegue continuo, reduciendo la intervención manual y manteniendo la trazabilidad de las versiones.
+GitHub Actions permite automatizar la integración y el despliegue, facilitando la trazabilidad de las versiones.
 
 ## 13. Estado del proyecto y entrega
 
 ### 13.1. Funcionalidades implementadas
 
-- [x] Ocho microservicios desarrollados con Java y Spring Boot.
-- [x] Dockerización de los microservicios.
-- [x] Ejecución local mediante Docker Compose.
-- [x] Configuración de Docker Swarm.
-- [x] Integración de nodos Manager y Worker.
-- [x] Despliegue en Microsoft Azure.
+- [x] Ocho microservicios Java.
+- [x] Dockerfiles multi-stage.
+- [x] Docker Compose.
+- [x] Docker Swarm local.
+- [x] Infraestructura Microsoft Azure.
+- [x] Clúster Manager y Worker.
 - [x] Azure Container Registry.
-- [x] Pipeline de integración continua.
-- [x] Pipeline de despliegue continuo.
+- [x] Pipeline CI.
+- [x] Pipeline CD.
 - [x] Infraestructura como código para Storage y Queue.
-- [x] Protección de credenciales mediante Docker Secrets.
+- [x] Docker Secrets.
 - [x] API Gateway NGINX.
-- [x] Integración con Azure Queue Storage.
+- [x] Azure Queue Storage.
 - [x] Azure Functions.
 - [x] Procesamiento asíncrono de pedidos.
 - [x] Generación automática de notificaciones.
 - [x] Prevención de notificaciones duplicadas.
 - [x] Monitorización mediante Application Insights.
-- [x] Restricciones de acceso mediante NSG.
-- [x] Pruebas de integración de extremo a extremo.
-- [ ] Evidencia complementaria de escalabilidad en Azure.
-- [ ] Validación de acceso externo autorizado y pruebas bajo carga.
-
-### 13.2. Seguridad y recomendaciones
-
-No se deben publicar en el repositorio:
-
-- Contraseñas reales.
-- Tokens de acceso.
-- Tokens de Docker Swarm.
-- Claves privadas.
-- Cadenas de conexión.
-- Archivos `.env` con credenciales.
-- Archivos `local.settings.json`.
-- Archivos compilados innecesarios.
-
-El archivo `.gitignore` contiene reglas para excluir estos archivos del control de versiones.
-
-Los recursos utilizados en Azure pueden generar costos. Deben administrarse y detenerse cuando corresponda, considerando las necesidades de la demostración y entrega académica.
-
-### 13.3. Repositorio del proyecto
-
-[TiendaPC-Microservicios-EP3](https://github.com/JuanLecarosDuarte21/TiendaPC-Microservicios-EP3)
-
-El proyecto mantiene sus componentes en un único repositorio para facilitar su administración, documentación y despliegue.
-
-### 13.4. Conclusión
-
-Durante la Evaluación Parcial 3 se implementó una arquitectura distribuida basada en microservicios, incorporando tecnologías de contenedores, automatización CI/CD y servicios cloud.
-
-El despliegue realizado en Microsoft Azure permitió integrar Docker Swarm, Azure Container Registry, NGINX, Azure Queue Storage y Azure Functions.
-
-Las pruebas realizadas permitieron comprobar la comunicación entre los componentes, la generación automática de notificaciones, la prevención de duplicados y las restricciones de acceso al backend.
-
-La solución permite aplicar conceptos de escalabilidad, mantenibilidad, seguridad y procesamiento asíncrono dentro de un contexto empresarial de comercio electrónico.
-
----
-
-Proyecto académico – Evaluación Parcial 3
-
-Asignatura: JVY0101
-
-Java: Diseño y Construcción de Soluciones Nativas en Nube
-
-Duoc UC – 2026
+- [x] Restricciones mediante NSG.
+- [x] Pruebas de integración.
+- [x] Escalabilidad horizontal en Azure.
+- [x] Escalado de una a tres réplicas.
+- [x] Escalado de tres a una réplica.
+- [x] Pruebas de carga con una y tres réplicas.
+- [x] 200 solicitudes exitosas sin errores.
+- [x] Restauración de los diez servicios.
+- [x] Validación desde cliente externo autorizado.
+- [ ] Grabación del

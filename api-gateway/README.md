@@ -5,7 +5,7 @@
 
 Durante la Evaluación Parcial 3 se implementó un API Gateway utilizando NGINX para centralizar las solicitudes HTTP hacia los ocho microservicios que forman parte del sistema TiendaPC.
 
-El API Gateway funciona como un intermediario entre los clientes autorizados y los microservicios desplegados en Docker Swarm dentro de Microsoft Azure.
+El API Gateway funciona como intermediario entre los clientes autorizados y los microservicios desplegados mediante Docker Swarm en Microsoft Azure.
 
 Su implementación permite centralizar las rutas, reducir la exposición directa de los componentes del backend y facilitar la comunicación entre Azure Functions y los microservicios.
 
@@ -30,7 +30,8 @@ Su implementación permite centralizar las rutas, reducir la exposición directa
 | Imagen Docker | nginx:stable-alpine |
 | Puerto interno | 80 |
 | Puerto publicado en Manager | 8080 |
-| IP privada del Manager | 10.0.1.4 |
+| IP privada Manager | 10.0.1.4 |
+| IP privada Worker | 10.0.1.5 |
 | Red overlay | tiendapc-cloud |
 | Docker Config | tiendapc-nginx-v1 |
 | Nodo de ejecución | vm-tiendapc-manager |
@@ -46,8 +47,8 @@ api-gateway/
 └── README.md
 ```
 
-- nginx.conf: configuración de NGINX, rutas y redireccionamiento de solicitudes.
-- README.md: documentación técnica, configuración, despliegue y pruebas.
+- nginx.conf: configuración de NGINX y rutas hacia los microservicios.
+- README.md: documentación técnica, configuración, despliegue, seguridad y pruebas.
 
 No se requiere construir una imagen Docker personalizada para el Gateway, ya que se utiliza la imagen nginx:stable-alpine y una configuración administrada mediante Docker Configs.
 
@@ -55,7 +56,7 @@ No se requiere construir una imagen Docker personalizada para el Gateway, ya que
 
 ```mermaid
 flowchart TD
-    F[Azure Functions] -->|Red privada| G[API Gateway NGINX]
+    F[Azure Functions] -->|Red privada autorizada| G[API Gateway NGINX]
     M[VM Manager] -->|Localhost 8080| G
     W[VM Worker] -.->|Acceso bloqueado por NSG| G
 
@@ -80,7 +81,7 @@ flowchart TD
     end
 ```
 
-NGINX recibe las solicitudes autorizadas y las redirige hacia el microservicio correspondiente utilizando los nombres internos de los servicios Docker Swarm.
+NGINX recibe las solicitudes autorizadas y las redirige hacia los microservicios correspondientes utilizando los nombres internos de los servicios Docker Swarm.
 
 El cliente no necesita conocer la dirección IP individual de cada contenedor.
 
@@ -90,14 +91,15 @@ Las principales responsabilidades son:
 
 - Centralizar las solicitudes HTTP.
 - Redirigir solicitudes hacia los microservicios correspondientes.
-- Mantener una dirección de acceso común.
-- Facilitar la comunicación entre Azure Functions y el backend.
-- Evitar la exposición directa de los puertos individuales de los microservicios.
+- Mantener una dirección común de acceso.
+- Facilitar la comunicación con Azure Functions.
+- Reducir la exposición directa de los componentes del backend.
 - Gestionar rutas desconocidas.
 - Proporcionar un endpoint de verificación.
-- Facilitar la administración y mantenibilidad del sistema.
+- Facilitar la administración y mantenibilidad.
+- Permitir modificaciones del número de réplicas del backend sin cambiar las rutas de acceso.
 
-El control de acceso de red se realiza mediante los Network Security Groups de Microsoft Azure.
+El control de acceso se realiza principalmente mediante restricciones de red en Microsoft Azure.
 
 ## 7. Rutas configuradas
 
@@ -115,13 +117,13 @@ El control de acceso de red se realiza mediante los Network Security Groups de M
 
 Las solicitudes conservan sus rutas originales al ser enviadas hacia los microservicios.
 
-Por ejemplo:
+Ejemplo de solicitud desde el Manager:
 
 ```text
 http://127.0.0.1:8080/api/productos
 ```
 
-NGINX redirige internamente la solicitud hacia:
+Destino interno:
 
 ```text
 http://tiendapc_ms-productos:8082/api/productos
@@ -143,6 +145,8 @@ Este parámetro establece el número máximo de conexiones simultáneas que pued
 
 ### 8.2. Configuración del servidor
 
+Ejemplo de las directivas utilizadas:
+
 ```nginx
 server_tokens off;
 
@@ -159,11 +163,13 @@ server {
 }
 ```
 
-La configuración permite transmitir información de la solicitud original hacia los microservicios.
+Las cabeceras permiten transmitir información de la solicitud original hacia los microservicios.
 
 La directiva server_tokens off reduce la información sobre la versión de NGINX incluida en las respuestas.
 
-### 8.3. Ejemplo de redireccionamiento
+### 8.3. Redireccionamiento
+
+Ejemplo de configuración para productos:
 
 ```nginx
 location ~ ^/api/productos(/|$) {
@@ -171,9 +177,7 @@ location ~ ^/api/productos(/|$) {
 }
 ```
 
-Las solicitudes relacionadas con productos se redirigen hacia el microservicio correspondiente.
-
-Este mecanismo se aplica a los ocho microservicios.
+Esta estrategia se aplica a los ocho microservicios.
 
 ### 8.4. Endpoint de verificación
 
@@ -194,11 +198,11 @@ Respuesta esperada:
 }
 ```
 
-Código HTTP: 200 OK.
+Código HTTP 200.
 
 Este endpoint permite comprobar que NGINX está operativo.
 
-No comprueba por sí solo el estado individual de los microservicios.
+No verifica por sí solo la disponibilidad completa del backend.
 
 ### 8.5. Manejo de rutas desconocidas
 
@@ -210,13 +214,15 @@ location / {
 }
 ```
 
-Las solicitudes que no coinciden con las rutas configuradas reciben una respuesta HTTP 404.
+Las solicitudes que no coinciden con las rutas configuradas reciben HTTP 404.
+
+La configuración completa se encuentra en:
+
+[nginx.conf](nginx.conf)
 
 ## 9. Despliegue mediante Docker Swarm
 
 ### 9.1. Requisitos previos
-
-Para desplegar el API Gateway se requiere:
 
 - Docker Swarm inicializado.
 - Nodo Manager disponible.
@@ -232,15 +238,10 @@ Desde la consola Linux del Manager:
 
 ```bash
 sudo docker network ls
-```
-
-Consultar la red utilizada:
-
-```bash
 sudo docker network inspect tiendapc-cloud
 ```
 
-La red permite la comunicación entre NGINX y los microservicios del clúster.
+Esta red permite la comunicación entre NGINX y los microservicios distribuidos.
 
 ### 9.3. Crear Docker Config
 
@@ -252,13 +253,13 @@ sudo docker config create \
     api-gateway/nginx.conf
 ```
 
-Docker Configs permite administrar el archivo de configuración de NGINX dentro del clúster.
-
 Verificar la configuración:
 
 ```bash
 sudo docker config ls
 ```
+
+Docker Configs permite administrar el archivo de configuración de NGINX dentro del clúster.
 
 ### 9.4. Crear el servicio
 
@@ -274,22 +275,20 @@ sudo docker service create \
 
 El servicio se ejecuta en el nodo Manager y publica el puerto 8080 mediante el modo host.
 
-Este modo permite mantener la exposición del Gateway asociada al nodo donde se ejecuta el servicio.
+Este modo permite mantener la exposición del Gateway asociada al nodo donde se ejecuta.
 
 ### 9.5. Verificar el servicio
 
 ```bash
 sudo docker service ls
-```
-
-```bash
 sudo docker service ps tiendapc_api-gateway
+sudo docker service logs --tail 50 tiendapc_api-gateway
 ```
 
-Consultar los registros:
+Resultado esperado:
 
-```bash
-sudo docker service logs --tail 50 tiendapc_api-gateway
+```text
+tiendapc_api-gateway    replicated    1/1
 ```
 
 Los comandos de creación corresponden al procedimiento para reconstruir el Gateway en un entorno nuevo.
@@ -430,7 +429,7 @@ az vm run-command invoke `
 Resultado obtenido:
 
 ```text
-HTTP/1.1 200 OK
+HTTP/1.1 200
 Server: nginx
 Content-Type: application/json
 ```
@@ -456,11 +455,23 @@ az vm run-command invoke `
     -o tsv
 ```
 
-Resultado esperado:
+Resultado obtenido:
 
-```text
-HTTP/1.1 200 OK
+```json
+[
+    {
+        "categoria": "Tarjeta grafica",
+        "descripcion": "Producto de prueba EV3",
+        "id": 1,
+        "imagenes": [],
+        "marca": "NVIDIA",
+        "nombre": "RTX 3060",
+        "precio": 150000.00
+    }
+]
 ```
+
+Código HTTP 200.
 
 Esta prueba verifica tanto la disponibilidad del Gateway como la comunicación con ms-productos.
 
@@ -520,7 +531,7 @@ az vm run-command invoke `
 Resultado obtenido:
 
 ```text
-curl: (28) Failed to connect to 10.0.1.4 port 8080
+curl: (28) Failed to connect
 Timeout was reached
 ```
 
@@ -528,16 +539,14 @@ Este resultado corresponde al comportamiento esperado de las restricciones de se
 
 El Worker no dispone de autorización para acceder al puerto 8080 del Manager mediante esa conexión.
 
-El mensaje de error demuestra que el intento de acceso no autorizado fue bloqueado.
-
 ### 13.2. Acceso autorizado desde Azure Functions
 
-La ejecución de ProcesarPedidoCreado permitió comprobar la comunicación con:
+Azure Functions logró comunicarse correctamente con:
 
 - ms-usuarios.
 - ms-notificaciones.
 
-Azure Functions logró obtener los datos del usuario y registrar correctamente la notificación correspondiente al pedido.
+La función obtuvo los datos del usuario y registró correctamente la notificación correspondiente al pedido.
 
 Application Insights confirmó que las ejecuciones finalizaron exitosamente.
 
@@ -558,7 +567,7 @@ El 2 de diciembre de 2026 se realizaron pruebas sobre la infraestructura despleg
 | Prueba | Resultado |
 |---|---|
 | Despliegue de NGINX | Correcto |
-| Estado del servicio Docker Swarm | 1/1 |
+| Estado del servicio Swarm | 1/1 |
 | Endpoint /health | HTTP 200 |
 | Endpoint de usuarios | HTTP 200 |
 | Endpoint de productos | HTTP 200 |
@@ -572,53 +581,401 @@ El 2 de diciembre de 2026 se realizaron pruebas sobre la infraestructura despleg
 | Comunicación con Azure Functions | Correcta |
 | Registro automático de notificación | Correcto |
 | Acceso desde Manager | Permitido |
-| Acceso desde Worker hacia Gateway | Bloqueado |
+| Acceso desde Worker | Bloqueado |
 
-La última verificación del endpoint /health fue realizada a las 17:40:24 UTC, obteniendo HTTP 200 OK.
+### 14.1. Escalado ascendente del backend
+
+Se realizó una prueba de escalabilidad horizontal sobre el microservicio ms-productos.
+
+Inicialmente, el servicio disponía de una réplica ejecutándose en el nodo Worker.
+
+Desde el Manager se ejecutó:
+
+```bash
+docker service scale --detach=true tiendapc_ms-productos=3
+```
+
+Se verificó el estado de los servicios y la distribución de las réplicas:
+
+```bash
+docker service ls
+docker service ps tiendapc_ms-productos --filter desired-state=running
+```
+
+Resultado obtenido:
+
+| Réplica | Nodo | Estado |
+|---|---|---|
+| ms-productos.1 | vm-tiendapc-worker | Running |
+| ms-productos.2 | vm-tiendapc-manager | Running |
+| ms-productos.3 | vm-tiendapc-worker | Running |
+
+El servicio alcanzó correctamente el estado 3/3.
+
+Docker Swarm distribuyó automáticamente las réplicas entre las dos máquinas virtuales.
+
+No fue necesario modificar la configuración de NGINX.
+
+Se verificó el funcionamiento del endpoint:
+
+```bash
+curl -i http://127.0.0.1:8080/api/productos
+```
+
+Resultado obtenido: HTTP 200.
+
+### 14.2. Arquitectura durante el escalado
+
+```mermaid
+flowchart TD
+    C[Cliente autorizado / Manager] --> G[API Gateway NGINX]
+    G --> S[Servicio Docker Swarm ms-productos]
+
+    S --> P1[Replica 1 - Worker]
+    S --> P2[Replica 2 - Manager]
+    S --> P3[Replica 3 - Worker]
+
+    P1 --> DB[(MySQL)]
+    P2 --> DB
+    P3 --> DB
+```
+
+NGINX utiliza el nombre interno del servicio Docker Swarm como destino de las solicitudes.
+
+Docker Swarm administra la distribución interna de conexiones hacia las tareas disponibles.
+
+Esto permite ajustar el número de réplicas sin modificar la dirección de acceso utilizada por los clientes.
+
+### 14.3. Pruebas de carga
+
+Se realizaron dos pruebas controladas mediante solicitudes HTTP GET.
+
+| Parámetro | Valor |
+|---|---|
+| Endpoint | /api/productos |
+| Método HTTP | GET |
+| Solicitudes por escenario | 100 |
+| Concurrencia máxima | 10 |
+| Tiempo máximo por solicitud | 15 segundos |
+| Origen | VM Manager |
+| Acceso | API Gateway NGINX |
+| Primera prueba | Tres réplicas |
+| Segunda prueba | Una réplica |
+
+Comando utilizado para generar las solicitudes:
+
+```bash
+seq 1 100 | xargs -P 10 -I '{}' curl -s \
+    --max-time 15 \
+    -o /dev/null \
+    -w "%{http_code} %{time_total}\n" \
+    http://127.0.0.1:8080/api/productos
+```
+
+Las solicitudes GET permiten verificar el funcionamiento sin modificar los registros almacenados en la base de datos.
+
+El script completo para obtener las estadísticas se encuentra documentado en el README principal.
+
+### 14.4. Resultados con tres réplicas
+
+```text
+=== PRUEBA DE CARGA TIENDAPC ===
+Solicitudes: 100
+Concurrencia: 10
+Endpoint: /api/productos
+
+=== CODIGOS HTTP ===
+    100 200
+
+=== ESTADISTICAS ===
+Solicitudes totales: 100
+Solicitudes exitosas: 100
+Solicitudes fallidas: 0
+Tasa de exito: 100.00%
+Tiempo promedio: 89.04 ms
+Tiempo minimo: 9.19 ms
+Tiempo maximo: 690.93 ms
+Duracion total: 1.27 segundos
+```
+
+Las 100 solicitudes fueron procesadas correctamente mediante el API Gateway.
+
+### 14.5. Escalado descendente
+
+Después de realizar las pruebas con tres réplicas, se restauró la configuración original del microservicio.
+
+```bash
+docker service scale --detach=true tiendapc_ms-productos=1
+```
+
+Se verificaron los servicios:
+
+```bash
+docker service ls
+docker service ps tiendapc_ms-productos --filter desired-state=running
+```
+
+El microservicio regresó correctamente al estado 1/1.
+
+La réplica restante continuó ejecutándose en el nodo Worker.
+
+Posteriormente se verificó nuevamente el endpoint:
+
+```bash
+curl -i http://127.0.0.1:8080/api/productos
+```
+
+Resultado obtenido: HTTP 200.
+
+El producto almacenado en MySQL fue recuperado correctamente.
+
+### 14.6. Resultados con una réplica
+
+Se ejecutó nuevamente el mismo procedimiento de prueba.
+
+```text
+=== PRUEBA DE CARGA TIENDAPC ===
+Solicitudes: 100
+Concurrencia: 10
+Endpoint: /api/productos
+
+=== CODIGOS HTTP ===
+    100 200
+
+=== ESTADISTICAS ===
+Solicitudes totales: 100
+Solicitudes exitosas: 100
+Solicitudes fallidas: 0
+Tasa de exito: 100.00%
+Tiempo promedio: 25.63 ms
+Tiempo minimo: 10.49 ms
+Tiempo maximo: 50.02 ms
+Duracion total: 0.55 segundos
+```
+
+### 14.7. Comparación de rendimiento
+
+| Indicador | Una réplica | Tres réplicas |
+|---|---:|---:|
+| Solicitudes realizadas | 100 | 100 |
+| Concurrencia máxima | 10 | 10 |
+| Solicitudes exitosas | 100 | 100 |
+| Solicitudes fallidas | 0 | 0 |
+| Respuestas HTTP 200 | 100 | 100 |
+| Tasa de éxito | 100% | 100% |
+| Tiempo promedio | 25,63 ms | 89,04 ms |
+| Tiempo mínimo | 10,49 ms | 9,19 ms |
+| Tiempo máximo | 50,02 ms | 690,93 ms |
+| Duración total | 0,55 s | 1,27 s |
+| Solicitudes por segundo aproximadas | 181,82 | 78,74 |
+
+El API Gateway permitió procesar correctamente las 200 solicitudes realizadas entre ambos escenarios.
+
+No se registraron solicitudes fallidas ni tiempos de espera agotados durante estas pruebas.
+
+### 14.8. Consumo de recursos
+
+Después de las pruebas se verificaron los recursos disponibles de ambas máquinas virtuales.
+
+Comandos utilizados:
+
+```bash
+hostname
+free -h
+uptime
+docker stats --no-stream
+```
+
+| Indicador | Manager | Worker |
+|---|---:|---:|
+| CPU | 2 vCPU | 2 vCPU |
+| RAM total | 7,7 GiB | 7,7 GiB |
+| RAM utilizada antes | 1,9 GiB | 1,9 GiB |
+| RAM utilizada después | 2,2 GiB | 2,2 GiB |
+| RAM disponible después | 5,5 GiB | 5,6 GiB |
+| Carga promedio de 1 minuto | 0,05 | 0,12 |
+| Réplicas de productos | 1 | 2 |
+
+Consumo individual de las réplicas:
+
+| Réplica | Nodo | Memoria | CPU |
+|---|---|---:|---:|
+| ms-productos.1 | Worker | 261,7 MiB | 0,07% |
+| ms-productos.2 | Manager | 252,6 MiB | 0,08% |
+| ms-productos.3 | Worker | 259,2 MiB | 0,10% |
+| Total memoria | | 773,5 MiB | |
+
+El contenedor del API Gateway registró aproximadamente 4,684 MiB de memoria en la medición posterior a la prueba.
+
+No se observó saturación de recursos en las mediciones realizadas.
+
+Estos valores corresponden al estado posterior a las pruebas y no representan necesariamente los máximos alcanzados durante la ejecución.
+
+### 14.9. Análisis de resultados
+
+La configuración de NGINX permaneció sin modificaciones durante las pruebas realizadas con una y tres réplicas.
+
+Ambas configuraciones procesaron correctamente todas las solicitudes.
+
+La configuración de una réplica presentó un menor tiempo promedio de respuesta durante esta prueba particular.
+
+Entre los posibles factores que podrían influir se encuentran:
+
+- El volumen reducido de solicitudes.
+- El calentamiento de las aplicaciones.
+- La utilización de caché.
+- La comunicación entre diferentes nodos.
+- La utilización de una instancia MySQL compartida.
+- La distribución de conexiones entre contenedores.
+
+Las mediciones realizadas no permiten determinar una causa exacta ni establecer la capacidad máxima del sistema.
+
+La escalabilidad horizontal permite aumentar la capacidad potencial de procesamiento y distribuir las tareas entre diferentes nodos, pero no garantiza menores tiempos de respuesta bajo cualquier condición.
+
+Las pruebas demostraron que es posible modificar el número de réplicas del backend sin cambiar las rutas configuradas en NGINX.
+
+No se realizaron mediciones continuas durante las transiciones entre cantidades de réplicas, por lo que no se afirma que exista ausencia absoluta de interrupciones durante los cambios.
+
+### 14.10. Resultado final
+
+| Verificación | Resultado |
+|---|---|
+| Gateway con una réplica de productos | Operativo |
+| Gateway con tres réplicas de productos | Operativo |
+| Escalado ascendente de 1 a 3 | Exitoso |
+| Distribución entre Manager y Worker | Exitosa |
+| Escalado descendente de 3 a 1 | Exitoso |
+| Solicitudes totales | 200 |
+| Solicitudes exitosas | 200 |
+| Solicitudes fallidas | 0 |
+| Tasa de éxito | 100% |
+| Modificación de rutas NGINX | No requerida |
+| Configuración original restaurada | Correctamente |
+| Servicios operativos al finalizar | 10/10 |
+
+Estas pruebas aportan evidencia para los indicadores IE8, IE12 e IE15 de la Evaluación Parcial 3.
+
+Los resultados completos se encuentran en la sección 12.2 del [README principal](../README.md).
+
+### 14.11. Validación desde cliente externo autorizado
+
+El 2 de diciembre de 2026 se realizó una prueba de extremo a extremo desde un computador Windows externo, utilizando un túnel SSH autenticado mediante clave privada.
+
+El acceso se realizó mediante http://127.0.0.1:18080, redirigiendo las solicitudes hacia el API Gateway NGINX desplegado en Azure.
+
+No fue necesario modificar las reglas NSG ni exponer públicamente el puerto 8080.
+
+| Prueba | Resultado |
+|---|---|
+| Autenticación SSH | Exitosa |
+| Túnel SSH | Operativo |
+| Endpoint /health | HTTP 200 |
+| Usuarios | HTTP 200 |
+| Productos | HTTP 200 |
+| Inventarios | HTTP 200 |
+| Carritos | HTTP 200 |
+| Pedidos | HTTP 200 |
+| Pagos | HTTP 200 |
+| Envíos | HTTP 200 |
+| Notificaciones | HTTP 200 |
+| Creación de pedido desde Windows | HTTP 201 |
+| ID del pedido | 4 |
+| ID del usuario | 1 |
+| ID del producto | 1 |
+| Cantidad | 1 |
+| Total del pedido | 150000 |
+| Estado del pedido | PENDIENTE |
+| Procesamiento mediante Azure Functions | Exitoso |
+| ID de la notificación | 3 |
+| Consulta de notificación por pedidoId | HTTP 200 |
+| Duración de Azure Functions | 1117,61 ms |
+| Tiempo entre registros de pedido y notificación | 6,94 segundos |
+
+La función ProcesarPedidoCreado registró una ejecución exitosa en Application Insights a las 20:06:37 UTC.
+
+La notificación asociada al pedido número 4 fue registrada automáticamente con el tipo PEDIDO_CREADO.
+
+El flujo comprobado fue:
+
+Cliente Windows -> Túnel SSH -> API Gateway -> ms-pedidos -> Azure Queue Storage -> Azure Functions -> API Gateway -> ms-notificaciones -> MySQL.
+
+Finalmente, el cliente externo recuperó la notificación mediante GET /api/notificaciones/pedido/4.
+
+Esta prueba complementa las pruebas anteriores de escalabilidad horizontal y carga realizadas con una y tres réplicas de ms-productos.
+
+La validación demuestra el funcionamiento de extremo a extremo mediante acceso autorizado, sin publicar el API Gateway directamente en Internet.
 
 ## 15. Administración y mantenibilidad
 
 La utilización de un API Gateway permite centralizar la configuración de las rutas del sistema.
 
-Cuando se incorpora un nuevo microservicio, es posible agregar una ruta correspondiente dentro de nginx.conf.
+Cuando se incorpora un nuevo microservicio, es posible agregar una ruta correspondiente dentro del archivo nginx.conf.
 
-Los Docker Configs utilizados por Swarm son inmutables.
+Los Docker Configs utilizados por Docker Swarm son inmutables.
 
-Para actualizar una configuración se recomienda crear una nueva versión y actualizar el servicio de forma controlada.
+Para actualizar una configuración se recomienda:
 
-Por ejemplo, una configuración futura podría utilizar el nombre tiendapc-nginx-v2.
+1. Modificar el archivo nginx.conf.
+2. Validar la configuración.
+3. Crear una nueva versión del Docker Config.
+4. Actualizar el servicio NGINX.
+5. Verificar el funcionamiento de las rutas.
+6. Comprobar el estado del servicio.
+7. Revisar los registros de ejecución.
+
+Una configuración futura podría utilizar el nombre:
+
+```text
+tiendapc-nginx-v2
+```
 
 Los cambios deben validarse antes de aplicarse sobre el entorno operativo.
 
 La configuración del Gateway se encuentra versionada en GitHub.
 
-Actualmente su despliegue se administra de manera independiente del pipeline CD de los ocho microservicios.
+Actualmente su despliegue se administra independientemente del pipeline CD de los ocho microservicios.
 
 ## 16. Ventajas de la solución
 
-### Seguridad
+### 16.1. Seguridad
 
-Reduce la exposición directa de los componentes del backend y permite restringir el acceso mediante reglas de red.
+Reduce la exposición directa de los componentes del backend y permite restringir los accesos mediante reglas de red.
 
-### Mantenibilidad
+Los microservicios no requieren publicar individualmente sus puertos hacia Internet.
 
-Centraliza las rutas y simplifica la administración de las conexiones hacia los microservicios.
+### 16.2. Mantenibilidad
 
-### Escalabilidad
+Centraliza la configuración de rutas y simplifica la administración de las conexiones hacia los microservicios.
 
-Los microservicios pueden aumentar o disminuir sus réplicas sin modificar necesariamente la dirección de acceso utilizada por los clientes.
+Permite incorporar nuevos servicios mediante modificaciones controladas en nginx.conf.
 
-Docker Swarm administra el descubrimiento de servicios y la distribución interna de solicitudes hacia las tareas disponibles.
+### 16.3. Escalabilidad
 
-### Desacoplamiento
+Los microservicios pueden aumentar o disminuir sus réplicas sin modificar necesariamente las direcciones utilizadas por los clientes.
 
-Azure Functions utiliza una dirección común para comunicarse con los microservicios, evitando depender de las direcciones IP individuales de los contenedores.
+Docker Swarm administra el descubrimiento de servicios y la distribución interna de conexiones hacia las tareas disponibles.
 
-### Disponibilidad
+Las pruebas realizadas con ms-productos comprobaron el funcionamiento del Gateway con una y tres réplicas.
+
+### 16.4. Desacoplamiento
+
+Azure Functions utiliza una dirección común para comunicarse con los microservicios.
+
+Esto evita depender directamente de las direcciones IP individuales de los contenedores.
+
+### 16.5. Disponibilidad
 
 Docker Swarm administra el servicio y puede reiniciar sus tareas cuando se producen determinados fallos.
 
 Sin embargo, la configuración actual utiliza una única réplica del Gateway asociada al Manager.
+
+Por esta razón, la solución actual no proporciona alta disponibilidad completa.
+
+### 16.6. Integración
+
+El API Gateway facilita la comunicación entre microservicios, componentes de infraestructura y funciones serverless.
+
+La integración con Azure Functions permite consultar los datos de los usuarios y registrar automáticamente las notificaciones asociadas a los pedidos.
 
 ## 17. Alcance y limitaciones
 
@@ -631,13 +988,18 @@ La configuración actual presenta las siguientes limitaciones:
 - No incorpora terminación HTTPS en NGINX.
 - Utiliza una única réplica del Gateway.
 - No proporciona alta disponibilidad completa.
-- No está expuesto como API pública de Internet.
+- No está expuesto como una API pública de Internet.
 - Su despliegue no forma parte del pipeline CD de los microservicios.
 - El endpoint /health verifica NGINX, pero no la disponibilidad completa del backend.
+- El escalado de los microservicios se realiza manualmente.
+- No se implementó un autoscaler basado en métricas.
+- No se realizaron pruebas prolongadas hasta alcanzar saturación.
 
 La protección implementada corresponde principalmente a las restricciones NSG, el aislamiento de red y la ausencia de puertos publicados directamente por los microservicios.
 
-La validación complementaria desde un cliente externo autorizado y las pruebas bajo diferentes niveles de carga quedan pendientes como evidencia adicional de la evaluación.
+Las pruebas de escalabilidad y carga mediante el API Gateway fueron realizadas correctamente con una y tres réplicas del microservicio ms-productos.
+
+La validación desde un cliente externo autorizado fue realizada exitosamente mediante un túnel SSH.
 
 Estas limitaciones representan posibles mejoras futuras para una implementación empresarial de mayor alcance.
 
@@ -647,13 +1009,17 @@ Estas limitaciones representan posibles mejoras futuras para una implementación
 - [Configuración NGINX](nginx.conf)
 - [Docker Stack Azure](../docker-stack-azure.yml)
 - [Azure Functions](../function-pedidos/README.md)
+- [Microservicio de usuarios](../ms-usuarios/README.md)
+- [Microservicio de productos](../ms-productos/README.md)
+- [Microservicio de inventario](../ms-inventario/README.md)
+- [Microservicio de carrito](../ms-carrito/README.md)
 - [Microservicio de pedidos](../ms-pedidos/README.md)
+- [Microservicio de pagos](../ms-pagos/README.md)
+- [Microservicio de envíos](../ms-envios/README.md)
 - [Microservicio de notificaciones](../ms-notificaciones/README.md)
 
 ---
 
-Proyecto académico TiendaPC - Evaluación Parcial 3.
+Proyecto académico TiendaPC – Evaluación Parcial 3.
 
-Asignatura: JVY0101.
-
-Java: Diseño y Construcción de Soluciones Nativas en Nube.
+Asignatura JVY0101 – Java: Diseño y Construcción de Soluciones Nativas en Nube.
